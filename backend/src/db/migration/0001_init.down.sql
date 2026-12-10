@@ -1,9 +1,4 @@
--- =============================================================================
--- Seatline: migration 0001, DOWN (drops everything 0001_init.up.sql created)
 -- Destroys all data. Use only in dev/test.
--- =============================================================================
--- No BEGIN/COMMIT here: the runner wraps the file in one transaction
--- (Kysely Migrator does; with psql use --single-transaction / -1).
 
 DROP VIEW  IF EXISTS event_seats_effective;
 

@@ -1,18 +1,11 @@
--- =============================================================================
--- Seatline: initial schema (migration 0001, UP)
-
 -- Ground rules this schema enforces:
 --   * PostgreSQL is the ONLY source of truth for seats, holds, orders, tickets.
 --     Redis never decides whether a seat can be sold.
---   * A seat can be sold at most once:  tickets UNIQUE (event_id, seat_id).
 --   * Hold expiry is LAZY: an expired hold counts as "available" in every
 --     query predicate, so correctness never depends on the sweeper.
 --     clock (app_now()), never the Node.js clock.
 -- =============================================================================
--- -----------------------------------------------------------------------------
--- 0. Extensions
--- -----------------------------------------------------------------------------
--- citext: case-insensitive email 
+-- citext: case-insensitive email extensions
 CREATE EXTENSION IF NOT EXISTS citext;
 
 -- -----------------------------------------------------------------------------

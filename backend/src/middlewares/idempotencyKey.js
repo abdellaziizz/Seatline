@@ -1,5 +1,5 @@
 import AppError from "../utils/appError";
-
+import crypto from "crypto";
 const requireIdempotencyKey = (req, res, next) => {
   const key = req.get("Idempotency-Key").trim();
 
@@ -27,4 +27,12 @@ const requireIdempotencyKey = (req, res, next) => {
   req.idempotencyKey = key;
   return next();
 };
-export default requireIdempotencyKey;
+const requestHash = (req) => {
+  crypto
+    .createHash("sha256")
+    .update(
+      `${req.method} ${req.baseUrl}${req.path} ${JSON.stringify(req.body)}`,
+    )
+    .digest("hex");
+};
+export { requireIdempotencyKey, requestHash };
