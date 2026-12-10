@@ -1,8 +1,8 @@
 import { z } from "zod";
-orderSchema = z.object({
+const orderSchema = z.object({
   body: z.object({
-    holdId: z.string().uuid(),
-    paymentMethod: z.enum(["pending", "succeeded", "failed", "refunded"]),
+    holdId: z.uuid(),
+    paymentMethod: z.enum(["fake_ok", "fake_declined"]),
   }),
   headers: z.object({
     "idempotency-key": z

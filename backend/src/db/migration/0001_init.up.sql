@@ -90,20 +90,18 @@ CREATE TABLE events (
   CONSTRAINT events_sale_before_start CHECK (on_sale_at < starts_at)
 );
 
--- Public listing: published events ordered by start time, keyset-paginated
--- with (starts_at, id) as the cursor.
+-- Public listing: published events ordered by start time, keyset-paginated with (starts_at, id) as the cursor.
 CREATE INDEX events_published_starts_at_idx
   ON events (starts_at, id)
   WHERE status = 'published';
 
--- Organiser dashboard: "my events".
+-- Organiser dashboard
 CREATE INDEX events_organiser_id_idx ON events (organiser_id, starts_at);
 
 CREATE TRIGGER events_set_updated_at
   BEFORE UPDATE ON events
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- -----------------------------------------------------------------------------
 -- 5. holds
 --    One row per POST /events/:id/holds call. Gives DELETE /holds/:id a real
 --    resource, links seats held together, and lets checkout reference a hold.
@@ -129,9 +127,8 @@ CREATE TRIGGER holds_set_updated_at
   BEFORE UPDATE ON holds
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- -----------------------------------------------------------------------------
 -- 6. event_seats  (the hot table)
---    Composite PK (event_id, seat_id) is exactly what the atomic hold
+--    Composite PK (event_id, seat_id) is "atomic hold"
 --    UPDATE ... WHERE event_id = $e AND seat_id = ANY($ids) needs.
 -- -----------------------------------------------------------------------------
 CREATE TABLE event_seats (
@@ -155,9 +152,8 @@ CREATE TABLE event_seats (
   CONSTRAINT event_seats_number_positive  CHECK (number > 0),
   CONSTRAINT event_seats_price_nonneg     CHECK (price_minor >= 0),
 
-  -- State machine integrity: the hold columns are all set iff status = 'held'.
-  -- (A 'held' row with held_until in the past is an EXPIRED hold and is
-  --  treated as available by every predicate; that is intentional.)
+  -- State machine integrity: the hold columns are all set if status = 'held'.
+  -- (A 'held' row with held_until in the past is an EXPIRED hold and is treated as available by every predicate; that is intentional.)
   CONSTRAINT event_seats_hold_fields_consistent CHECK (
     (status = 'held'
        AND hold_id IS NOT NULL AND held_by IS NOT NULL AND held_until IS NOT NULL)
@@ -187,7 +183,6 @@ CREATE INDEX event_seats_hold_id_idx
 -- Seat-map query (GET /events/:id/seats ORDER BY section, row, number) is
 -- served by event_seats_position_key above. Record its EXPLAIN in docs.
 
--- -----------------------------------------------------------------------------
 -- 7. orders
 --    Idempotent checkout: UNIQUE (user_id, idempotency_key).
 --    request_hash lets you detect "same key, different body" -> 422.
@@ -240,7 +235,7 @@ CREATE TABLE order_items (
 
 CREATE INDEX order_items_event_seat_idx ON order_items (event_id, seat_id);
 
--- -----------------------------------------------------------------------------
+
 -- 9. tickets  -- THE LAST LINE OF DEFENCE
 --    Even if every application check is wrong, the database refuses a second
 --    ticket for the same seat. Your "remove this constraint and the

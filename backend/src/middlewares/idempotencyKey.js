@@ -1,7 +1,7 @@
-import AppError from "../utils/appError";
+import AppError from "../utils/appError.js";
 import crypto from "crypto";
 const requireIdempotencyKey = (req, res, next) => {
-  const key = req.get("Idempotency-Key").trim();
+  const key = req.get("Idempotency-Key")?.trim();
 
   //1.check if it exist or not
   if (!key) {
@@ -13,26 +13,30 @@ const requireIdempotencyKey = (req, res, next) => {
       ),
     );
   }
-  //2.check if it's too long
-  if (key.length > 255) {
-    return next(
-      new AppError(
-        "Idempotency-Key must be at most 255 characters",
-        400,
-        "IDEMPOTENCY_KEY_INVALID",
-      ),
-    );
-  }
+
   //now my controller can access the idempotencyKey
   req.idempotencyKey = key;
   return next();
 };
+const canonicalization = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(canonicalization);
+  } else if (value !== null && typeof value === "object") {
+    return Object.keys(value)
+      .sort()
+      .reduce((sorted, key) => {
+        sorted[key] = canonicalize(value[key]);
+        return sorted;
+      }, {});
+  }
+  return value; // strings, numbers, booleans, null
+};
 const requestHash = (req) => {
-  crypto
-    .createHash("sha256")
-    .update(
-      `${req.method} ${req.baseUrl}${req.path} ${JSON.stringify(req.body)}`,
-    )
-    .digest("hex");
+  const payload = JSON.stringify([
+    req.method,
+    `${req.baseUrl}${req.path}`,
+    canonicalization(req.body ?? {}),
+  ]);
+  return crypto.createHash("sha256").update(payload).digest("hex");
 };
 export { requireIdempotencyKey, requestHash };

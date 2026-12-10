@@ -1,4 +1,6 @@
 import { withTransaction } from "../config/db.js";
+import crypto from "crypto";
+import AppError from "../utils/appError.js";
 import { requestHash } from "../middlewares/idempotencyKey.js";
 const checkout = async (
   client,
@@ -11,7 +13,6 @@ const checkout = async (
     .createHash("sha256")
     .update(JSON.stringify(holdId, paymentMethod))
     .digest("hex");
-
   const existingOrder = await client.query(
     `SELECT * FROM orders WHERE user_id = $1 AND idempotency_key = $2;`,
     [userId, idempotencyKey],
@@ -109,3 +110,4 @@ RETURNING *;`,
 //3.lock the seats
 //4.calculate total and create the order+items
 //5.fake payment with two scenarios
+export { checkout, checkHold, retrieveSeats, createOrder };
