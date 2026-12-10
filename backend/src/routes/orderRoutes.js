@@ -16,10 +16,5 @@ router.post(
   orderController.postOrder,
 );
 router.get("/:id", orderController.getOrder);
-router.post(
-  "/",
-  requireIdempotencyKey,
-  validate(orderSchema),
-  orderController.postOrder,
-);
+
 export default router;

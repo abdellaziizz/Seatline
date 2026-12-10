@@ -64,7 +64,7 @@ const fromBodyParserError = (err) => {
     return new AppError("Request body is too large", 413, "PAYLOAD_TOO_LARGE");
   return err;
 };
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   let error = err;
   if (!error.isOperational && error.code) error = fromPostgres(error);
   if (!error.isOperational) error = fromJWT(error);

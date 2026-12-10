@@ -54,7 +54,7 @@ const requireRole = (...roles) => {
     next();
   };
 };
-const register = async (req, res, next) => {
+const register = async (req, res) => {
   // registerSchema calls the field "name" (not displayName)
   const { email, password, name } = req.body;
   //hash the password
@@ -74,7 +74,7 @@ const login = async (req, res, next) => {
       new AppError("Incorrect email or password", 401, "INVALID_CREDENTIALS"),
     );
   }
-  // Never send the hash to the client.
+  // Never send the hash to the client. "intentionally"
   const { password_hash, ...safeUser } = user;
   res.status(200).json({
     status: "success",

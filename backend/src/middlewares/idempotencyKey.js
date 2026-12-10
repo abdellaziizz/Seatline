@@ -25,7 +25,7 @@ const canonicalization = (value) => {
     return Object.keys(value)
       .sort()
       .reduce((sorted, key) => {
-        sorted[key] = canonicalize(value[key]);
+        sorted[key] = canonicalization(value[key]);
         return sorted;
       }, {});
   }
