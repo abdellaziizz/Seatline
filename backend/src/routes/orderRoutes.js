@@ -2,19 +2,16 @@ import express from "express";
 import validate from "../middlewares/validate.js";
 import authController from "../controllers/authController.js";
 import orderController from "../controllers/orderController.js";
-import {
-  requireIdempotencyKey,
-  requestHash,
-} from "../middlewares/idempotencyKey.js";
-import orderSchema from "../schemas/orderSchema.js";
+import { requireIdempotencyKey } from "../middlewares/idempotencyKey.js";
+import { orderSchema, orderIdSchema } from "../schemas/orderSchema.js";
 const router = express.Router();
 router.use(authController.protect);
 router.post(
   "/",
-  validate(orderSchema),
   requireIdempotencyKey,
+  validate(orderSchema),
   orderController.postOrder,
 );
-router.get("/:id", orderController.getOrder);
+router.get("/:id", validate(orderIdSchema), orderController.getOrder);
 
 export default router;

@@ -11,4 +11,5 @@ const orderSchema = z.object({
       .max(200, "Idempotency-Key must not exceed 200 characters"),
   }),
 });
-export default orderSchema;
+const orderIdSchema = z.object({ params: z.object({ id: z.uuid() }) });
+export { orderSchema, orderIdSchema };

@@ -21,4 +21,3 @@ Note: Declined payment order will be stored as failed
 Charge right away:  
 A.On success then the order paid and tickets created and seat is sold and hold is converted
 B.On failure: order failed, no tickets, hold kept. Day 8 then changes this to asynchronous.
-In this design they become sold and tickets are issued, while the order stays pending. On Day 8, a failed payment frees them again.

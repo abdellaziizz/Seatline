@@ -2,7 +2,7 @@ import { listEvents } from "../service/eventService.js";
 import * as eventRepo from "../repositories/eventRepository.js";
 import AppError from "../utils/appError.js";
 
-const getEvents = async (req, res, next) => {
+const getEvents = async (req, res) => {
   // Express 5: req.query is read-only, so validate() puts the parsed
   // (coerced + defaulted) values in req.validated.query instead.
   const { page, limit } = req.validated.query;
@@ -16,7 +16,7 @@ const getEventById = async (req, res, next) => {
   return res.status(200).json({ status: "success", data: event });
 };
 
-const postEvent = async (req, res, next) => {
+const postEvent = async (req, res) => {
   // organiserId comes from the verified token (req.user), never from the body.
   // If the insert fails it throws, and the error handler deals with it.
   const event = await eventRepo.createEvent({

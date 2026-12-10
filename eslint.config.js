@@ -28,7 +28,7 @@ export default [
       // Catch incorrect imports and exports
       "import/named": "error",
       "import/default": "error",
-      "import/no-unresolved": "error",
+      "import/no-unresolved": ["error", { ignore: ["^vitest/"] }],
       "import/extensions": [
         "error",
         "always",

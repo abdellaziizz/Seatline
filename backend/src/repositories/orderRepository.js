@@ -1,13 +1,4 @@
-import crypto from "crypto";
-import AppError from "../utils/appError.js";
-import { requestHash } from "../middlewares/idempotencyKey.js";
-const findOrderByKey = async (
-  client,
-  userId,
-  idempotencyKey,
-  holdId,
-  paymentMethod,
-) => {
+const findOrderByKey = async (client, userId, idempotencyKey) => {
   const existingOrder = await client.query(
     `SELECT * FROM orders WHERE user_id = $1 AND idempotency_key = $2;`,
     [userId, idempotencyKey],
@@ -45,17 +36,19 @@ FOR UPDATE;`,
     (total, seat) => total + seat.price_minor,
     0,
   );
-  return { seats, totalMinor };
+  return { seats: seats.rows, totalMinor };
 };
 const createOrder = async (
   client,
-  userId,
-  eventId,
-  holdId,
-  totalMinor,
-  currency,
-  idempotencyKey,
-  requestedHash,
+  {
+    userId,
+    eventId,
+    holdId,
+    totalMinor,
+    currency,
+    idempotencyKey,
+    requestedHash,
+  },
 ) => {
   /* Outcome 1: An order is returned.
    Continue checkout.

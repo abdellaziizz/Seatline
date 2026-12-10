@@ -1,6 +1,5 @@
 //BETTER TO SEPERATE THE QUERIES in seperated functions and then use them in the transactions
 
-import { withParser } from "zod/v4/core";
 import { getPool, withTransaction } from "../config/db.js";
 
 const countEvents = async () => {

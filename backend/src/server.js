@@ -2,7 +2,6 @@ import app from "./app.js";
 import config from "../src/config/config.js";
 import { logger } from "./log.js";
 import { closePool } from "./config/db.js";
-import errorHandler from "./controllers/errorHandler.js";
 import Redisclient from "./config/redis.js";
 const server = app.listen(config.port, config.host, () => {
   console.log(`app is listen on ${config.port}`);
