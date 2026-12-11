@@ -7,6 +7,15 @@ const findOrderByKey = async (client, userId, idempotencyKey) => {
 
   return order;
 };
+const findOrderById = async (client, orderId, userId) => {
+  const existingOrder = await client.query(
+    `SELECT * FROM orders WHERE id = $1 AND user_id = $2;`,
+    [orderId, userId],
+  );
+  const order = existingOrder.rows[0];
+
+  return order;
+};
 const checkHold = async (client, holdId, userId) => {
   const holds = await client.query(
     `SELECT
@@ -75,9 +84,68 @@ RETURNING *;`,
   );
   return result.rows[0];
 };
-//1.check the idempotency
-//2.lock the hold
-//3.lock the seats
-//4.calculate total and create the order+items
-//5.fake payment with two scenarios
-export { findOrderByKey, checkHold, retrieveSeats, createOrder };
+// I used "INSERT ... SELECT" instead of "INSERT ... VALUES" because i want to insert multiple rows at once
+const insertOrderItems = async (client, { orderId, seats }) => {
+  const result = await client.query(
+    `INSERT INTO order_items (order_id ,seat_id, price_minor) 
+     SELECT $1 ,seat_id ,price_minor FROM unnset($2::uuid[],$3::int[])
+     AS items(seat_id, price)
+     RETURNING *;`,
+    [orderId, seats.seat_id, seats.price_minor],
+  );
+  return result.rows;
+};
+const insertPayment = async (
+  client,
+  { orderId, amountMinor, currency, status },
+) => {
+  const result = await client.query(
+    `INSERT INTO payments (order_id, amount_minor, currency, status)
+     VALUES ($1, $2, $3, $4)
+     RETURNING *;`,
+    [orderId, amountMinor, currency, status],
+  );
+  return result.rows[0];
+};
+const markSeatsSold = async (client, holdId) => {
+  const result = await client.query(
+    `UPDATE event_seats SET status = 'sold',hold_id = NULL ,held_by= NULL, held_until =NULL 
+     WHERE hold_id = $1 RETURNING *;`,
+    [holdId],
+  );
+  return result.rows;
+};
+const markHoldConverted = async (client, holdId) => {
+  const result = await client.query(
+    `UPDATE holds SET status = 'converted' WHERE id = $1 RETURNING *`,
+    [holdId],
+  );
+  return result.rows;
+};
+const markOrderPaid = async (client, orderId) => {
+  const result = await client.query(
+    `UPDATE orders SET status = 'paid' , paid_at = app_now() WHERE id = $1 RETURNING *`,
+    [orderId],
+  );
+  return result.rows;
+};
+const insertTickets = async (client, { orderId, eventId, userId, seatIds }) => {
+  const result = await client.query(
+    `INSERT INTO tickets (order_id ,event_id , user_id ,seat_id)
+  SELECT $1 ,$2 ,$3 , seat_id FROM unnset($4::uuid[]) AS items(seat_id) RETURNING *;`,
+    [orderId, eventId, userId, seatIds],
+  );
+  return result.rows;
+};
+export {
+  findOrderByKey,
+  findOrderById,
+  checkHold,
+  retrieveSeats,
+  createOrder,
+  insertPayment,
+  markSeatsSold,
+  markHoldConverted,
+  markOrderPaid,
+  insertTickets,
+};
