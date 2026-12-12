@@ -137,12 +137,20 @@ const insertTickets = async (client, { orderId, eventId, userId, seatIds }) => {
   );
   return result.rows;
 };
+const holdExistsForUser = async (client, holdId, userId) => {
+  const result = await client.query(
+    `SELECT 1 FROM holds WHERE id = $1 AND user_id = $2;`,
+    [holdId, userId],
+  );
+  return result.rows.length > 0;
+};
 export {
   findOrderByKey,
   findOrderById,
   checkHold,
   retrieveSeats,
   createOrder,
+  holdExistsForUser,
   insertPayment,
   markSeatsSold,
   markHoldConverted,

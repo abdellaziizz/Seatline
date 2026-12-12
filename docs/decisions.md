@@ -21,3 +21,7 @@ Note: Declined payment order will be stored as failed
 Charge right away:  
 A.On success then the order paid and tickets created and seat is sold and hold is converted
 B.On failure: order failed, no tickets, hold kept. Day 8 then changes this to asynchronous.
+-------------
+
+In orderService :
+After a decline, the key is used up. Retrying with the same key replays the failed order, so the client needs a new key to try again. Add that sentence to
