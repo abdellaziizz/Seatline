@@ -111,3 +111,11 @@ const checkout = ({
     }
   });
 };
+const getOrder = async (client, { orderId, userId }) => {
+  const result = await orderRepository.findOrderById(client, orderId, userId);
+  if (!result) {
+    throw new AppError("Order not found", 404);
+  }
+  return result;
+};
+export default { checkout, getOrder };
