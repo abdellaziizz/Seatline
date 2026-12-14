@@ -50,9 +50,6 @@ beforeEach(async () => {
   seatIds = await createTestSeats(pool, eventId, NUMBER_OF_SEATS);
 });
 
-//1.describe: create group test related to something
-//2.it: define one test
-//3.expect: check whether the result is correct or not
 describe("createHold", () => {
   //TEST 1
   it("all-or-nothing: Should reject the entire request if one seat is unavailable", async () => {
@@ -184,3 +181,7 @@ describe("createHold", () => {
     expect(rows[0].n).toBe(NUMBER_OF_SEATS);
   });
 });
+// ========================================================
+//1.describe: create group test related to something
+//2.it: define one test
+//3.expect: check whether the result is correct or not
