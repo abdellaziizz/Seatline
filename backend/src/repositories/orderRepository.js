@@ -7,9 +7,21 @@ const findOrderByKey = async (client, userId, idempotencyKey) => {
 
   return order;
 };
+// Ownership is in the WHERE: another user's order -> undefined -> 404.
+// The correlated subqueries attach the items and tickets as JSON arrays.
 const findOrderById = async (client, orderId, userId) => {
   const existingOrder = await client.query(
-    `SELECT * FROM orders WHERE id = $1 AND user_id = $2;`,
+    `SELECT o.*,
+       COALESCE((SELECT json_agg(json_build_object(
+                   'seat_id', oi.seat_id, 'price_minor', oi.price_minor)
+                   ORDER BY oi.seat_id)
+                 FROM order_items oi WHERE oi.order_id = o.id), '[]') AS items,
+       COALESCE((SELECT json_agg(json_build_object(
+                   'id', t.id, 'seat_id', t.seat_id, 'code', t.code)
+                   ORDER BY t.seat_id)
+                 FROM tickets t WHERE t.order_id = o.id), '[]') AS tickets
+     FROM orders o
+     WHERE o.id = $1 AND o.user_id = $2;`,
     [orderId, userId],
   );
   const order = existingOrder.rows[0];
@@ -85,14 +97,16 @@ RETURNING *;`,
   return result.rows[0];
 };
 // I used "INSERT ... SELECT" instead of "INSERT ... VALUES" because i want to insert multiple rows at once
-const insertOrderItems = async (client, { orderId, seats, eventId }) => {
+// unnest() turns two parallel arrays into rows: ([1,2],[100,200]) -> (1,100),(2,200)
+const insertOrderItems = async (client, { orderId, eventId, seats }) => {
   const seatIds = seats.map((seat) => seat.seat_id);
+  const prices = seats.map((seat) => seat.price_minor);
   const result = await client.query(
-    `INSERT INTO order_items (order_id ,seat_id, price_minor, event_id) 
-     SELECT $1 ,seat_id ,price_minor ,$4 FROM unnest($2::int[],$3::int[])
-     AS price_minor(seat_id, price)
-     RETURNING *;`,
-    [orderId, seatIds, seats.price_minor, eventId],
+    `INSERT INTO order_items (order_id, event_id, seat_id, price_minor)
+     SELECT $1, $2, items.seat_id, items.price_minor
+     FROM unnest($3::int[], $4::int[]) AS items(seat_id, price_minor)
+     RETURNING seat_id, price_minor;`,
+    [orderId, eventId, seatIds, prices],
   );
   return result.rows;
 };
@@ -110,8 +124,11 @@ const insertPayment = async (
 };
 const markSeatsSold = async (client, holdId) => {
   const result = await client.query(
-    `UPDATE event_seats SET status = 'sold',hold_id = NULL ,held_by= NULL, held_until =NULL 
-     WHERE hold_id = $1 RETURNING *;`,
+    `UPDATE event_seats
+     SET status = 'sold', hold_id = NULL, held_by = NULL, held_until = NULL,
+         version = version + 1
+     WHERE hold_id = $1 AND status = 'held'
+     RETURNING seat_id;`,
     [holdId],
   );
   return result.rows;
@@ -128,7 +145,7 @@ const markOrderPaid = async (client, orderId) => {
     `UPDATE orders SET status = 'paid' , paid_at = app_now() WHERE id = $1 RETURNING *`,
     [orderId],
   );
-  return result.rows;
+  return result.rows[0];
 };
 const insertTickets = async (client, { orderId, eventId, userId, seatIds }) => {
   const result = await client.query(
@@ -145,12 +162,12 @@ const holdExistsForUser = async (client, holdId, userId) => {
   );
   return result.rows.length > 0;
 };
-const markOrderFailed = async (client, orderId) => {
+const markOrderFailed = async (client, orderId, failureReason) => {
   const result = await client.query(
-    `UPDATE orders SET status = 'failed' WHERE id = $1 RETURNING *`,
-    [orderId],
+    `UPDATE orders SET status = 'failed', failure_reason = $2 WHERE id = $1 RETURNING *`,
+    [orderId, failureReason],
   );
-  return result.rows;
+  return result.rows[0];
 };
 export {
   findOrderByKey,

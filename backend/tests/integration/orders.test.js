@@ -1,139 +1,297 @@
+// POST /api/orders (idempotent checkout) and GET /api/orders/:id
+// Goes through the REAL HTTP stack (supertest): routes -> middlewares ->
+// controller -> service -> repository -> Testcontainers Postgres.
+//
+// Every test starts from: 1 organiser, 1 event with 10 seats, 2 customers,
+// and customer 1 holding seats [1, 2, 3] via the real POST /holds endpoint.
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import resetDatabase from "../setup/resetDatabase.js";
 import { startTestDatabase, stopTestDatabase } from "../setup/postgres.js";
 import createTestEvent from "../helpers/createTestEvent.js";
 import createTestSeats from "../helpers/createTestSeats.js";
 import createTestUser from "../helpers/createTestUser.js";
-import { after } from "node:test";
+import createTestToken from "../helpers/createTestToken.js";
 import api from "../helpers/api.js";
-//Simulating a real hold via POST event/:id/holds and use its id
+
+const NUMBER_OF_SEATS = 10;
+const HELD_SEATS = [1, 2, 3];
+const SEAT_PRICE = 10000; // createTestSeats uses 10000 for every seat
+
 let testDatabase;
 let pool;
-
-let userId;
 let eventId;
-let seatIds; // array
-let NUMBER_OF_SEATS = 10;
+let customerId;
+let token; // customer who owns the hold
+let otherToken; // another customer
 let holdId;
+
+// ---------- helpers: read the DATABASE (source of truth), not only HTTP ----------
+const countRows = async (table, whereSql = "TRUE", params = []) => {
+  const { rows } = await pool.query(
+    `SELECT COUNT(*)::int AS n FROM ${table} WHERE ${whereSql}`,
+    params,
+  );
+  return rows[0].n;
+};
+
+const getSeatStatuses = async () => {
+  const { rows } = await pool.query(
+    `SELECT seat_id, status FROM event_seats
+     WHERE event_id = $1 AND seat_id = ANY($2::int[])
+     ORDER BY seat_id`,
+    [eventId, HELD_SEATS],
+  );
+  return rows.map((r) => r.status);
+};
+
+const getHoldStatus = async () => {
+  const { rows } = await pool.query(`SELECT status FROM holds WHERE id = $1`, [
+    holdId,
+  ]);
+  return rows[0].status;
+};
+
+// POST /api/orders as `authToken` with the given key and body.
+const checkout = (key, body, authToken = token) => {
+  const req = api()
+    .post("/api/orders")
+    .set("Authorization", `Bearer ${authToken}`);
+  if (key) req.set("Idempotency-Key", key);
+  return req.send(body);
+};
+
+// ---------- lifecycle ----------
 beforeAll(async () => {
   testDatabase = await startTestDatabase();
   pool = testDatabase.pool;
 });
+
 afterAll(async () => {
-  await stopTestDatabase();
+  await stopTestDatabase(testDatabase);
 });
 
 beforeEach(async () => {
   await resetDatabase(pool);
-  userId = await createTestUser(pool, { role: "organiser" });
-  eventId = await createTestEvent(pool, { userId });
-  seatIds = await createTestSeats(pool, eventId, NUMBER_OF_SEATS);
+
+  const organiserId = await createTestUser(pool, { role: "organiser" });
+  eventId = await createTestEvent(pool, { organiserId });
+  await createTestSeats(pool, eventId, NUMBER_OF_SEATS);
+
+  customerId = await createTestUser(pool);
+  const otherCustomerId = await createTestUser(pool);
+  token = createTestToken({ id: customerId });
+  otherToken = createTestToken({ id: otherCustomerId });
+
+  // A REAL hold through the API (not inserted by hand).
   const holdRes = await api()
     .post(`/api/events/${eventId}/holds`)
-    .set("Authorization", `Bearer${token}`)
-    .send({ seatIds })
-    .expect(holdRes.status)
-    .toBe(201);
-
-  holdId = holdRes.body.hold.id;
+    .set("Authorization", `Bearer ${token}`)
+    .send({ seatIds: HELD_SEATS });
+  expect(holdRes.status).toBe(201);
+  holdId = holdRes.body.data.holdId;
 });
-//simulation the request via supertest . now i can access : posthold.header ,status ,body ....
 
-describe("test creating hold", () => {
-  it("happy_path : the user have already valid hold and want to purchase them", async () => {
-    const res = await api()
-      .post("/api/orders")
-      .set("Idempotency-Key", "checkout-test-001")
-      .set("Authorization", `Bearer${token}`)
-      .send({ holdId, paymentMethod: "fake_ok" });
-    expect(res.status).tobe(201);
-    expect(res.order.status).toBe("paid");
-  });
-  it("same key, same body ", async () => {
-    const firstResponse = await api()
-      .post("/api/orders")
-      .set("Idempotency-Key", "checkout-replay-001")
-      .send({ holdId, paymentMethod: "fake_ok" });
-    const secondResponse = await api()
-      .post("/api/orders")
-      .set("Idempotency-Key", "checkout-replay-001")
-      .send({ holdId, paymentMethod: "fake_ok" });
-    expect(firstResponse.status).toBe(201);
-    expect(secondResponse.status).toBe(201);
-    expect(secondResponse.headers["idempotent-replayed"]).toBe("true");
-    expect(secondResponse.body.order.id).toBe(firstResponse.body.order.id);
-    //i should check if the db also has one order not two
-  });
-  it("same key, different body", async () => {
-    const firstRes = await api()
-      .post("/api/orders")
-      .set("Idempotency-Key", "checkout-reuse-001")
-      .send({ holdId: holdId + 1, paymentMethod: "fake_ok" });
-    const secondRes = await api()
-      .post("/api/orders")
-      .set("Idempotency-Key", "checkout-reuse-001")
-      .send({ holdId: holdId + 1, paymentMethod: "fake_ok" });
-    expect(secondRes.status).toBe(422);
-  });
-  it("missing the idempotency key", async () => {
-    const res = (await api().post("/api/orders")).send({
+// ---------- tests ----------
+describe("POST /api/orders", () => {
+  it("happy path: pays, issues tickets, sells seats, converts the hold", async () => {
+    const res = await checkout("checkout-happy-001", {
       holdId,
       paymentMethod: "fake_ok",
     });
-    expect(res.status).toBe(400);
+
+    expect(res.status).toBe(201);
+    expect(res.headers["idempotent-replayed"]).toBeUndefined();
+    const order = res.body.data.order;
+    expect(order.status).toBe("paid");
+    expect(order.paid_at).not.toBeNull();
+    expect(order.total_minor).toBe(SEAT_PRICE * HELD_SEATS.length);
+    expect(order.request_hash).toBeUndefined(); // internal, never sent
+
+    // database
+    expect(
+      await countRows("tickets", "order_id = $1", [order.id]),
+    ).toBe(HELD_SEATS.length);
+    expect(
+      await countRows("order_items", "order_id = $1", [order.id]),
+    ).toBe(HELD_SEATS.length);
+    expect(
+      await countRows("payments", "order_id = $1 AND status = 'succeeded'", [
+        order.id,
+      ]),
+    ).toBe(1);
+    expect(await getSeatStatuses()).toEqual(["sold", "sold", "sold"]);
+    expect(await getHoldStatus()).toBe("converted");
   });
-  it("expired hold", async () => {
-    // i should manipulate first the expiration time using query
-    const res = await api()
-      .post("/api/orders")
-      .set("Idempotency-Key", "expired-hold-001")
-      .send({
-        holdId,
-        paymentMethod: "fake_ok",
-      });
+
+  it("same key + same body: replays the same order (200 + header), one row in DB", async () => {
+    const body = { holdId, paymentMethod: "fake_ok" };
+    const first = await checkout("checkout-replay-001", body);
+    const second = await checkout("checkout-replay-001", body);
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
+    expect(second.headers["idempotent-replayed"]).toBe("true");
+    expect(second.body.data.order.id).toBe(first.body.data.order.id);
+
+    expect(await countRows("orders")).toBe(1);
+    expect(await countRows("tickets")).toBe(HELD_SEATS.length);
+  });
+
+  it("same key + different body: 422", async () => {
+    const first = await checkout("checkout-reuse-001", {
+      holdId,
+      paymentMethod: "fake_ok",
+    });
+    const second = await checkout("checkout-reuse-001", {
+      holdId,
+      paymentMethod: "fake_declined", // different body, same key
+    });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(422);
+    expect(second.body.code).toBe("IDEMPOTENCY_KEY_REUSED");
+    expect(await countRows("orders")).toBe(1);
+  });
+
+  it("missing Idempotency-Key header: 400 and nothing stored", async () => {
+    const res = await checkout(null, { holdId, paymentMethod: "fake_ok" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("IDEMPOTENCY_KEY_MISSING");
+    expect(await countRows("orders")).toBe(0);
+    expect(await getHoldStatus()).toBe("active");
+  });
+
+  it("expired hold: 409 and no order", async () => {
+    // Move the hold into the past (both places the code checks).
+    await pool.query(
+      `UPDATE holds SET expires_at = now() - interval '1 minute' WHERE id = $1`,
+      [holdId],
+    );
+    await pool.query(
+      `UPDATE event_seats SET held_until = now() - interval '1 minute' WHERE hold_id = $1`,
+      [holdId],
+    );
+
+    const res = await checkout("checkout-expired-001", {
+      holdId,
+      paymentMethod: "fake_ok",
+    });
 
     expect(res.status).toBe(409);
+    expect(res.body.code).toBe("HOLD_NOT_VALID");
+    expect(await countRows("orders")).toBe(0);
+    expect(await countRows("tickets")).toBe(0);
   });
-  it("another user hold ", async () => {
-    const res = api()
-      .post("/api/orders")
-      .set("Authorization", `Bearer ${anotherUserToken}`)
-      .set("Idempotency-Key", "foreign-hold-001")
-      .send({ holdId, paymentMethod: "fake_ok" });
+
+  it("another user's hold: 404 (don't reveal it exists), hold untouched", async () => {
+    const res = await checkout(
+      "checkout-foreign-001",
+      { holdId, paymentMethod: "fake_ok" },
+      otherToken,
+    );
+
     expect(res.status).toBe(404);
+    expect(res.body.code).toBe("HOLD_NOT_FOUND");
+    expect(await countRows("orders")).toBe(0);
+    expect(await getHoldStatus()).toBe("active");
+    expect(await getSeatStatuses()).toEqual(["held", "held", "held"]);
   });
-  it("fake_declined", async () => {
-    const response = await api()
-      .post("/api/orders")
-      .set("Idempotency-Key", "declined-payment-001")
-      .send({
-        holdId,
-        paymentMethod: "fake_declined",
-      });
-    expect(response.body.order.status).toBe("failed");
-  });
-  it("parallel request with the same key ", async () => {
-    const payload = { holdId, paymentMethod: "fake_ok" };
-    const key = "parallel-checkout-001";
-    const [res1, res2] = Promise.all([
-      api().post("/api/orders").set("Idempotency-Key", key).send(payload),
 
-      api().post("/api/orders").set("Idempotency-Key", key).send(payload),
+  it("declined payment: order failed, no tickets, hold released, seats available", async () => {
+    const res = await checkout("checkout-declined-001", {
+      holdId,
+      paymentMethod: "fake_declined",
+    });
+
+    expect(res.status).toBe(201);
+    const order = res.body.data.order;
+    expect(order.status).toBe("failed");
+    expect(order.paid_at).toBeNull();
+    expect(order.failure_reason).toBe("payment_declined");
+
+    expect(await countRows("tickets")).toBe(0);
+    expect(
+      await countRows("payments", "order_id = $1 AND status = 'failed'", [
+        order.id,
+      ]),
+    ).toBe(1);
+    expect(await getHoldStatus()).toBe("released");
+    expect(await getSeatStatuses()).toEqual([
+      "available",
+      "available",
+      "available",
     ]);
-    expect([res1.status, res2.status].sort()).toEqual([200, 201]);
 
-    expect(res1.body.order.id).toBe(res2.body.order.id);
+    // The key is used up: retrying with the SAME key replays the failure.
+    const retry = await checkout("checkout-declined-001", {
+      holdId,
+      paymentMethod: "fake_declined",
+    });
+    expect(retry.status).toBe(200);
+    expect(retry.body.data.order.id).toBe(order.id);
   });
-  it("get order", async () => {
-    const ownerResponse = await api()
+
+  it("two parallel requests with the same key: one order, one 201 + one 200", async () => {
+    const body = { holdId, paymentMethod: "fake_ok" };
+    const [res1, res2] = await Promise.all([
+      checkout("checkout-parallel-001", body),
+      checkout("checkout-parallel-001", body),
+    ]);
+
+    expect([res1.status, res2.status].sort()).toEqual([200, 201]);
+    expect(res1.body.data.order.id).toBe(res2.body.data.order.id);
+
+    expect(await countRows("orders")).toBe(1);
+    expect(await countRows("tickets")).toBe(HELD_SEATS.length); // not 2x
+  });
+
+  it("validation: bad holdId or unknown paymentMethod -> 400", async () => {
+    const badHold = await checkout("checkout-invalid-001", {
+      holdId: "not-a-uuid",
+      paymentMethod: "fake_ok",
+    });
+    const badMethod = await checkout("checkout-invalid-002", {
+      holdId,
+      paymentMethod: "cash",
+    });
+
+    expect(badHold.status).toBe(400);
+    expect(badMethod.status).toBe(400);
+    expect(await countRows("orders")).toBe(0);
+  });
+});
+
+describe("GET /api/orders/:id", () => {
+  it("owner gets the order with items and tickets; others get 404", async () => {
+    const created = await checkout("checkout-get-001", {
+      holdId,
+      paymentMethod: "fake_ok",
+    });
+    const orderId = created.body.data.order.id;
+
+    const owner = await api()
       .get(`/api/orders/${orderId}`)
       .set("Authorization", `Bearer ${token}`);
+    expect(owner.status).toBe(200);
+    expect(owner.body.data.order.id).toBe(orderId);
+    expect(owner.body.data.order.items).toHaveLength(HELD_SEATS.length);
+    expect(owner.body.data.order.tickets).toHaveLength(HELD_SEATS.length);
 
-    expect(ownerResponse.status).toBe(200);
-    const anotherUserResponse = await api()
+    const other = await api()
       .get(`/api/orders/${orderId}`)
-      .set("Authorization", `Bearer ${anotherUserToken}`);
+      .set("Authorization", `Bearer ${otherToken}`);
+    expect(other.status).toBe(404);
+    expect(other.body.code).toBe("ORDER_NOT_FOUND");
 
-    expect(anotherUserResponse.status).toBe(404);
+    const missing = await api()
+      .get(`/api/orders/${crypto.randomUUID()}`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(missing.status).toBe(404);
+  });
+
+  it("without a token: 401", async () => {
+    const res = await api().get(`/api/orders/${crypto.randomUUID()}`);
+    expect(res.status).toBe(401);
   });
 });
