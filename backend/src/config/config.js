@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import path from "node:path";
 import z from "zod";
+import { HOLD_INTERVAL } from "../repositories/holdRepository.js";
 
 // The test setup (backend/tests/vitest.setup.js) sets NODE_ENV=test and the
 if (process.env.NODE_ENV !== "test") {
@@ -16,6 +17,8 @@ const envschema = z.object({
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters long"),
   JWT_EXPIRES_IN: z.string().min(1).default("1h"),
+  WEBHOOK_SECRET: z.string().length(64, "WEBHOOK_SECRET must be 64 characters"),
+  HOLD_INTERVAL: z.coerce.number().int().positive().default(600),
   // PostgreSQL
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().positive(),
@@ -47,7 +50,8 @@ export default {
   logLevel:
     process.env.LOG_LEVEL ||
     (process.env.NODE_ENV === "test" ? "silent" : "info"),
-
+  WEBHOOK_SECRET: parsedEnv.data.WEBHOOK_SECRET,
+  HOLD_INTERVAL: parsedEnv.data.HOLD_INTERVAL,
   db: {
     host: parsedEnv.data.DB_HOST,
     port: parsedEnv.data.DB_PORT,
