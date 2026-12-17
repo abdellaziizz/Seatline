@@ -28,6 +28,14 @@ const builbWebHook = ({ providerPaymentId, orderId, outcome }) => {
     },
   };
 };
-//post the fakepay after setTimeOut
-const deliverWebHook = ({ providerPaymentId, orderId, outcome }) => {};
-export default { createPaymentIntent };
+//POST 'fecth()' the fakepay after setTimeOut
+const deliverWebHook = async () => {
+  if (process.env.NODE_ENV !== "development") return;
+  const { rawBody, headers } = builbWebHook();
+  await fetch(`${process.env.APP_URL}/api/webhooks/fakepay`, {
+    method: "POST",
+    headers,
+    body: rawBody,
+  });
+};
+export default { createPaymentIntent, builbWebHook, deliverWebHook };
