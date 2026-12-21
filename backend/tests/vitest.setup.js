@@ -17,6 +17,7 @@ process.env.DB_PORT = "5432";
 process.env.DB_USER = "not-used";
 process.env.DB_PASSWORD = "not-used";
 process.env.DB_NAME = "not-used";
-
+process.env.WEBHOOK_SECRET ??=
+  "seatline-test-seatline-test-seatline-test-seatline-test-seatline";
 process.env.REDIS_HOST ??= "127.0.0.1";
 process.env.REDIS_PORT ??= "6379";

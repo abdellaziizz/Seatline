@@ -10,9 +10,16 @@ import authRouter from "./routes/authRoute.js";
 import eventRouter from "./routes/eventsRoute.js";
 import holdRouter from "./routes/holdRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
+import webhookRouter from "./routes/webhookRoute.js";
 const app = express();
 
 app.use(httpLogger);
+app.use(
+  "/api/webhooks",
+  express.raw({ type: "application/json" }),
+  webhookRouter,
+);
+
 app.use(express.json({ limit: "100kb" }));
 app.use(helmet());
 app.use(cookieParser());

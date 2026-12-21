@@ -169,6 +169,17 @@ const markOrderFailed = async (client, orderId, failureReason) => {
   );
   return result.rows[0];
 };
+const findOrderSeatIds = async (client, orderId) => {
+  const result = await client.queyr(
+    `SELECT seat_id FROM order_items
+     WHERE order_id = $1
+     ORDER BY seat_id;`,
+    [orderId],
+  );
+  return result.rows.map((r) => {
+    r.seta_id;
+  });
+};
 export {
   findOrderByKey,
   findOrderById,
@@ -183,4 +194,5 @@ export {
   markOrderFailed,
   insertTickets,
   insertOrderItems,
+  findOrderSeatIds,
 };
