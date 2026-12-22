@@ -1,4 +1,5 @@
 // POST /api/orders (idempotent checkout) and GET /api/orders/:id
+// Day 8: checkout answers 202 + "pending"; the result arrives by webhook.
 // Goes through the REAL HTTP stack (supertest): routes -> middlewares ->
 // controller -> service -> repository -> Testcontainers Postgres.
 //
@@ -12,6 +13,7 @@ import createTestSeats from "../helpers/createTestSeats.js";
 import createTestUser from "../helpers/createTestUser.js";
 import createTestToken from "../helpers/createTestToken.js";
 import api from "../helpers/api.js";
+import { payViaWebhook } from "../helpers/webhooks.js";
 
 const NUMBER_OF_SEATS = 10;
 const HELD_SEATS = [1, 2, 3];
@@ -93,19 +95,38 @@ beforeEach(async () => {
 
 // ---------- tests ----------
 describe("POST /api/orders", () => {
-  it("happy path: pays, issues tickets, sells seats, converts the hold", async () => {
+  it("happy path: 202 pending, then the success webhook pays, issues tickets, sells seats", async () => {
     const res = await checkout("checkout-happy-001", {
       holdId,
       paymentMethod: "fake_ok",
     });
 
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(202);
     expect(res.headers["idempotent-replayed"]).toBeUndefined();
-    const order = res.body.data.order;
+    const pending = res.body.data.order;
+    expect(pending.status).toBe("pending");
+    expect(pending.total_minor).toBe(SEAT_PRICE * HELD_SEATS.length);
+    expect(pending.request_hash).toBeUndefined(); // internal, never sent
+    expect(pending.providerPaymentId).toBeUndefined(); // internal too
+    // waiting for the provider: no tickets yet, seats still held, payment pending
+    expect(await countRows("tickets")).toBe(0);
+    expect(await getSeatStatuses()).toEqual(["held", "held", "held"]);
+    expect(
+      await countRows("payments", "order_id = $1 AND status = 'pending'", [
+        pending.id,
+      ]),
+    ).toBe(1);
+
+    const { res: hook } = await payViaWebhook(pool, pending.id, "succeeded");
+    expect(hook.status).toBe(200);
+    expect(hook.body.orderStatus).toBe("paid");
+
+    const { rows } = await pool.query(`SELECT * FROM orders WHERE id = $1`, [
+      pending.id,
+    ]);
+    const order = rows[0];
     expect(order.status).toBe("paid");
     expect(order.paid_at).not.toBeNull();
-    expect(order.total_minor).toBe(SEAT_PRICE * HELD_SEATS.length);
-    expect(order.request_hash).toBeUndefined(); // internal, never sent
 
     // database
     expect(
@@ -128,13 +149,13 @@ describe("POST /api/orders", () => {
     const first = await checkout("checkout-replay-001", body);
     const second = await checkout("checkout-replay-001", body);
 
-    expect(first.status).toBe(201);
+    expect(first.status).toBe(202);
     expect(second.status).toBe(200);
     expect(second.headers["idempotent-replayed"]).toBe("true");
     expect(second.body.data.order.id).toBe(first.body.data.order.id);
 
     expect(await countRows("orders")).toBe(1);
-    expect(await countRows("tickets")).toBe(HELD_SEATS.length);
+    expect(await countRows("payments")).toBe(1); // no second payment intent
   });
 
   it("same key + different body: 422", async () => {
@@ -147,7 +168,7 @@ describe("POST /api/orders", () => {
       paymentMethod: "fake_declined", // different body, same key
     });
 
-    expect(first.status).toBe(201);
+    expect(first.status).toBe(202);
     expect(second.status).toBe(422);
     expect(second.body.code).toBe("IDEMPOTENCY_KEY_REUSED");
     expect(await countRows("orders")).toBe(1);
@@ -198,14 +219,26 @@ describe("POST /api/orders", () => {
     expect(await getSeatStatuses()).toEqual(["held", "held", "held"]);
   });
 
-  it("declined payment: order failed, no tickets, hold released, seats available", async () => {
+  it("declined payment: the failure webhook fails the order, releases hold and seats", async () => {
     const res = await checkout("checkout-declined-001", {
       holdId,
       paymentMethod: "fake_declined",
     });
+    expect(res.status).toBe(202);
+    expect(res.body.data.order.status).toBe("pending");
 
-    expect(res.status).toBe(201);
-    const order = res.body.data.order;
+    const { res: hook } = await payViaWebhook(
+      pool,
+      res.body.data.order.id,
+      "failed",
+    );
+    expect(hook.status).toBe(200);
+    expect(hook.body.orderStatus).toBe("failed");
+
+    const { rows } = await pool.query(`SELECT * FROM orders WHERE id = $1`, [
+      res.body.data.order.id,
+    ]);
+    const order = rows[0];
     expect(order.status).toBe("failed");
     expect(order.paid_at).toBeNull();
     expect(order.failure_reason).toBe("payment_declined");
@@ -232,18 +265,18 @@ describe("POST /api/orders", () => {
     expect(retry.body.data.order.id).toBe(order.id);
   });
 
-  it("two parallel requests with the same key: one order, one 201 + one 200", async () => {
+  it("two parallel requests with the same key: one order, one 202 + one 200", async () => {
     const body = { holdId, paymentMethod: "fake_ok" };
     const [res1, res2] = await Promise.all([
       checkout("checkout-parallel-001", body),
       checkout("checkout-parallel-001", body),
     ]);
 
-    expect([res1.status, res2.status].sort()).toEqual([200, 201]);
+    expect([res1.status, res2.status].sort()).toEqual([200, 202]);
     expect(res1.body.data.order.id).toBe(res2.body.data.order.id);
 
     expect(await countRows("orders")).toBe(1);
-    expect(await countRows("tickets")).toBe(HELD_SEATS.length); // not 2x
+    expect(await countRows("payments")).toBe(1); // not 2x
   });
 
   it("validation: bad holdId or unknown paymentMethod -> 400", async () => {
@@ -269,6 +302,7 @@ describe("GET /api/orders/:id", () => {
       paymentMethod: "fake_ok",
     });
     const orderId = created.body.data.order.id;
+    await payViaWebhook(pool, orderId, "succeeded");
 
     const owner = await api()
       .get(`/api/orders/${orderId}`)

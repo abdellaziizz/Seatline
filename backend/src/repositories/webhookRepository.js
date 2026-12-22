@@ -14,15 +14,35 @@ const insertWebhookEvent = async (
   return result.rows[0];
 };
 
+// Plain lookup (no lock): we only need payment.order_id to find what to lock.
 const findPaymentByProviderId = async (
   client,
   { provider, providerPaymentId },
 ) => {
   const result = await client.query(
     `SELECT * FROM payments
-     WHERE provider_payment_id = $1 AND provider = $2
-     FOR UPDATE`,
+     WHERE provider_payment_id = $1 AND provider = $2`,
     [providerPaymentId, provider],
+  );
+  return result.rows[0];
+};
+
+// LOCK ORDER used everywhere (checkout, webhook, sweeper):
+//   hold -> order -> payment -> seats
+// Two code paths that lock the same rows in different orders can deadlock.
+const findOrderById = async (client, orderId) => {
+  const result = await client.query(`SELECT * FROM orders WHERE id = $1`, [
+    orderId,
+  ]);
+  return result.rows[0];
+};
+const lockHold = async (client, holdId) => {
+  await client.query(`SELECT id FROM holds WHERE id = $1 FOR UPDATE`, [holdId]);
+};
+const lockPayment = async (client, paymentId) => {
+  const result = await client.query(
+    `SELECT * FROM payments WHERE id = $1 FOR UPDATE`,
+    [paymentId],
   );
   return result.rows[0];
 };
@@ -55,6 +75,9 @@ const markPaymentStatus = async (client, paymentId, status) => {
 export default {
   insertWebhookEvent,
   findPaymentByProviderId,
+  findOrderById,
+  lockHold,
+  lockPayment,
   findOrderForUpdate,
   markWebhookEventProcessed,
   markPaymentStatus,

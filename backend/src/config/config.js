@@ -20,6 +20,8 @@ const envschema = z.object({
   PAYMENT_WINDOW_SECONDS: z.coerce.number().int().positive().default(600),
   // Where the fake provider sends its webhooks (dev only)
   APP_URL: z.url().default("http://127.0.0.1:3000"),
+  // How often the expiry sweeper runs (env values are strings -> coerce)
+  SWEEP_INTERVAL_MS: z.coerce.number().int().positive().default(30000),
   // PostgreSQL
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().positive(),
@@ -54,6 +56,7 @@ export default {
   webhookSecret: parsedEnv.data.WEBHOOK_SECRET,
   paymentWindowSeconds: parsedEnv.data.PAYMENT_WINDOW_SECONDS,
   appUrl: parsedEnv.data.APP_URL,
+  sweepIntervalMs: parsedEnv.data.SWEEP_INTERVAL_MS,
   db: {
     host: parsedEnv.data.DB_HOST,
     port: parsedEnv.data.DB_PORT,

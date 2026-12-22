@@ -4,6 +4,7 @@ import * as holdRepository from "../repositories/holdRepository.js";
 import AppError from "../utils/appError.js";
 import config from "../config/config.js";
 import fakeProvider, { outcomeForMethod } from "./fakeProvider.js";
+import webhookRepository from "../repositories/webhookRepository.js";
 // request_hash is internal (used only to detect key misuse): never send it.
 const toPublicOrder = (order) => {
   const { request_hash: _requestHash, ...publicOrder } = order;
@@ -150,9 +151,23 @@ const getOrder = async ({ orderId, userId }) => {
   }
   return toPublicOrder(order);
 };
-const completePaidOrder = async (client, order) => {
+const completePaidOrder = async (client, { order, payment }) => {
   const holdId = order.hold_id;
   const seatIds = await orderRepository.findOrderSeatIds(client, order.id);
+
+  // CHECK first, SELL after. If the payment arrived after the window and
+  // another user took some seats, sell nothing: fail + refund (decision 16).
+  // (Selling first would leave the remaining seats 'sold' with no ticket.)
+  const stillHeld = holdId
+    ? await orderRepository.lockHeldSeatsOfHold(client, holdId)
+    : [];
+  if (stillHeld.length !== seatIds.length) {
+    const failedOrder = await completeFailedOrder(client, order, "seats_lost");
+    await webhookRepository.markPaymentStatus(client, payment.id, "refunded");
+    // RETURN, don't throw: the failure + refund must be committed.
+    return failedOrder;
+  }
+
   // Success: seats sold, tickets issued, hold converted, order paid
   await orderRepository.markSeatsSold(client, holdId);
   await orderRepository.insertTickets(client, {
@@ -170,8 +185,11 @@ const completeFailedOrder = async (client, order, reason) => {
   //     UNIQUE(hold_id) means this hold can never get a second order anyway.
   //     We RETURN (not throw) so the failed order + payment are committed.
   const holdId = order.hold_id;
-  await holdRepository.markHoldReleased(client, holdId, order.user_id);
-  await holdRepository.releaseSeatsOfHold(client, holdId);
+  if (holdId) {
+    await orderRepository.releaseHoldOfOrder(client, holdId);
+    // only seats that still belong to THIS hold are touched
+    await holdRepository.releaseSeatsOfHold(client, holdId);
+  }
   const failedOrder = await orderRepository.markOrderFailed(
     client,
     order.id,

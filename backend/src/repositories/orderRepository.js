@@ -195,7 +195,30 @@ const findOrderSeatIds = async (client, orderId) => {
   );
   return result.rows.map((row) => row.seat_id);
 };
+// Late-webhook safety: which seats does this hold STILL own? (locked)
+// No held_until check on purpose (decision 16): if the window passed but nobody
+// took the seats yet, the payment still counts.
+const lockHeldSeatsOfHold = async (client, holdId) => {
+  const result = await client.query(
+    `SELECT seat_id FROM event_seats
+     WHERE hold_id = $1 AND status = 'held'
+     ORDER BY seat_id
+     FOR UPDATE`,
+    [holdId],
+  );
+  return result.rows.map((row) => row.seat_id);
+};
+// Used when an order fails: release the hold even if its time already passed
+// (holdRepository.markHoldReleased only releases NON-expired holds).
+const releaseHoldOfOrder = async (client, holdId) => {
+  await client.query(
+    `UPDATE holds SET status = 'released' WHERE id = $1 AND status = 'active'`,
+    [holdId],
+  );
+};
 export {
+  lockHeldSeatsOfHold,
+  releaseHoldOfOrder,
   extendHold,
   findOrderSeatIds,
   findOrderByKey,
