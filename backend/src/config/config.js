@@ -18,6 +18,8 @@ const envschema = z.object({
   JWT_EXPIRES_IN: z.string().min(1).default("1h"),
   WEBHOOK_SECRET: z.string().length(64, "WEBHOOK_SECRET must be 64 characters"),
   PAYMENT_WINDOW_SECONDS: z.coerce.number().int().positive().default(600),
+  // Where the fake provider sends its webhooks (dev only)
+  APP_URL: z.url().default("http://127.0.0.1:3000"),
   // PostgreSQL
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().positive(),
@@ -51,6 +53,7 @@ export default {
     (process.env.NODE_ENV === "test" ? "silent" : "info"),
   webhookSecret: parsedEnv.data.WEBHOOK_SECRET,
   paymentWindowSeconds: parsedEnv.data.PAYMENT_WINDOW_SECONDS,
+  appUrl: parsedEnv.data.APP_URL,
   db: {
     host: parsedEnv.data.DB_HOST,
     port: parsedEnv.data.DB_PORT,

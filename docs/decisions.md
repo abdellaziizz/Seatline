@@ -35,3 +35,31 @@ Tested in orders.test.js ("two parallel requests with the same key").
 8.request_hash is internal: it is stripped from every response (toPublicOrder).
 
 Day 8 will replace 5A/5B with an asynchronous provider + webhook.
+
+--- Day 8: asynchronous payment (Step 0 decisions) ---
+
+9. Checkout response is 202 Accepted with order.status = 'pending'.
+The payment result is not known yet; it arrives later by webhook. A replay is still 200 + Idempotent-Replayed.
+
+10. Payment window. At checkout the hold AND its seats (holds.expires_at + event_seats.held_until)
+are extended to app_now() + PAYMENT_WINDOW_SECONDS (default 600). Both must move together,
+because lazy expiry checks event_seats.held_until.
+
+11. The webhook only knows providerPaymentId. Everything else is rebuilt from the DB:
+payment -> payment.order_id -> order (FOR UPDATE) -> hold_id/user_id/event_id -> order_items (seat ids).
+Never trust the orderId inside the payload.
+
+12. State machine: only pending -> paid and pending -> failed. An event for an order that is
+not pending is acknowledged (200) and changes nothing.
+
+13. Duplicates: webhook_events UNIQUE(provider, provider_event_id) + ON CONFLICT DO NOTHING.
+A duplicate returns 200 (a real provider retries every non-2xx).
+Unknown payment -> 404 and ROLLBACK (the event row too), so the provider's retry can succeed later.
+
+14. The webhook is delivered AFTER the checkout transaction commits; before COMMIT the
+webhook's transaction could not see the payment row.
+
+15. Signature: HMAC-SHA256 over `${t}.${rawBody}` (raw bytes, express.raw), compared with
+crypto.timingSafeEqual (length checked first). |now - t| > 5 minutes -> 401 (replay protection).
+
+TODO: late "succeeded" webhook after the seats were lost (seats taken by someone else).

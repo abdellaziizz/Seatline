@@ -11,8 +11,8 @@ const postOrder = async (req, res) => {
     paymentMethod,
   });
 
-  // Decision 3: replay -> 200 + header, new order -> 201.
-  // The body is the same in both cases.
+  // Replay -> 200 + header. New order -> 202 Accepted: it is still "pending",
+  // the payment result arrives later by webhook (decision 9).
   if (result.replayed) {
     res.set("Idempotent-Replayed", "true");
     return res
@@ -20,7 +20,7 @@ const postOrder = async (req, res) => {
       .json({ status: "success", data: { order: result.order } });
   }
   return res
-    .status(201)
+    .status(202)
     .json({ status: "success", data: { order: result.order } });
 };
 

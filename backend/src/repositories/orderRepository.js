@@ -169,18 +169,35 @@ const markOrderFailed = async (client, orderId, failureReason) => {
   );
   return result.rows[0];
 };
+// Payment window: keep the hold AND its seats reserved while we wait for the
+// webhook. Both must move together: lazy expiry checks event_seats.held_until.
+const extendHold = async (client, holdId, seconds) => {
+  const result = await client.query(
+    `UPDATE holds
+     SET expires_at = app_now() + make_interval(secs => $2)
+     WHERE id = $1
+     RETURNING expires_at`,
+    [holdId, seconds],
+  );
+  const expiresAt = result.rows[0].expires_at;
+  await client.query(
+    `UPDATE event_seats SET held_until = $2
+     WHERE hold_id = $1 AND status = 'held'`,
+    [holdId, expiresAt],
+  );
+  return expiresAt;
+};
+// The seats of an order were recorded in order_items at checkout.
 const findOrderSeatIds = async (client, orderId) => {
-  const result = await client.queyr(
-    `SELECT seat_id FROM order_items
-     WHERE order_id = $1
-     ORDER BY seat_id;`,
+  const result = await client.query(
+    `SELECT seat_id FROM order_items WHERE order_id = $1 ORDER BY seat_id`,
     [orderId],
   );
-  return result.rows.map((r) => {
-    r.seta_id;
-  });
+  return result.rows.map((row) => row.seat_id);
 };
 export {
+  extendHold,
+  findOrderSeatIds,
   findOrderByKey,
   findOrderById,
   checkHold,
@@ -194,5 +211,4 @@ export {
   markOrderFailed,
   insertTickets,
   insertOrderItems,
-  findOrderSeatIds,
 };

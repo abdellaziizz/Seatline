@@ -2,7 +2,8 @@ import { getPool, withTransaction } from "../config/db.js";
 import * as orderRepository from "../repositories/orderRepository.js";
 import * as holdRepository from "../repositories/holdRepository.js";
 import AppError from "../utils/appError.js";
-import fakeProvider from "./fakeProvider.js";
+import config from "../config/config.js";
+import fakeProvider, { outcomeForMethod } from "./fakeProvider.js";
 // request_hash is internal (used only to detect key misuse): never send it.
 const toPublicOrder = (order) => {
   const { request_hash: _requestHash, ...publicOrder } = order;
@@ -99,17 +100,14 @@ const checkout = async ({
       eventId: hold.event_id,
       seats,
     });
-    const { providerPaymentId } = fakeProvider.createPaymentIntent({
-      orderId: newOrder.id,
-      amountMinor: totalMinor,
-      currency: newOrder.currency,
-      method: paymentMethod,
-    });
+    // 5. Ask the provider for a payment intent. The RESULT comes later, by webhook.
+    const { providerPaymentId } = fakeProvider.createPaymentIntent();
 
-    //we don't make the seats gone while the client pay
-    await client.query(
-      `UPDATE holds SET expires_at = app_now()+($1 * INTERVAL '1 second') WHERE id =$2`,
-      [process.env.HOLD_INTERVAL, holdId],
+    // 6. Payment window: hold + seats stay reserved while the client pays.
+    await orderRepository.extendHold(
+      client,
+      holdId,
+      config.paymentWindowSeconds,
     );
     await orderRepository.insertPayment(client, {
       orderId: newOrder.id,
@@ -124,10 +122,24 @@ const checkout = async ({
       newOrder.id,
       userId,
     );
-    return { order: toPublicOrder(pendingOrder), replayed: false };
+    return {
+      order: toPublicOrder(pendingOrder),
+      replayed: false,
+      providerPaymentId,
+    };
   });
-  fakeProvider.deliverWebHook();
-  return result;
+
+  // AFTER the commit: if the webhook arrived before COMMIT, the webhook's
+  // transaction could not see the payment row yet. Only for NEW orders.
+  if (!result.replayed) {
+    fakeProvider.deliverWebhook({
+      providerPaymentId: result.providerPaymentId,
+      orderId: result.order.id,
+      outcome: outcomeForMethod(paymentMethod),
+    });
+  }
+  // providerPaymentId is internal: don't send it to the client.
+  return { order: result.order, replayed: result.replayed };
 };
 
 // Read-only: no transaction needed, the pool has the same .query() as a client.
@@ -140,7 +152,7 @@ const getOrder = async ({ orderId, userId }) => {
 };
 const completePaidOrder = async (client, order) => {
   const holdId = order.hold_id;
-  const seatIds = await orderRepository.findOrderSeatIds(order.id);
+  const seatIds = await orderRepository.findOrderSeatIds(client, order.id);
   // Success: seats sold, tickets issued, hold converted, order paid
   await orderRepository.markSeatsSold(client, holdId);
   await orderRepository.insertTickets(client, {
@@ -151,20 +163,21 @@ const completePaidOrder = async (client, order) => {
   });
   await orderRepository.markHoldConverted(client, holdId);
   const paidOrder = await orderRepository.markOrderPaid(client, order.id);
-  return { order: toPublicOrder(paidOrder) };
+  return toPublicOrder(paidOrder);
 };
 const completeFailedOrder = async (client, order, reason) => {
   // Declined: order failed, no tickets. The hold is RELEASED (decision 5):
   //     UNIQUE(hold_id) means this hold can never get a second order anyway.
   //     We RETURN (not throw) so the failed order + payment are committed.
   const holdId = order.hold_id;
-  await holdRepository.markHoldReleased(client, holdId, order.userId);
+  await holdRepository.markHoldReleased(client, holdId, order.user_id);
   await holdRepository.releaseSeatsOfHold(client, holdId);
   const failedOrder = await orderRepository.markOrderFailed(
     client,
-    order,
+    order.id,
     reason,
   );
+  return toPublicOrder(failedOrder);
 };
 
 export default { checkout, getOrder, completePaidOrder, completeFailedOrder };

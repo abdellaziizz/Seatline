@@ -1,46 +1,61 @@
-const insertEvnent = async (
+// ON CONFLICT DO NOTHING -> undefined when this provider event was already
+// recorded (duplicate delivery). Same idea as the idempotency key.
+const insertWebhookEvent = async (
   client,
-  { provider, provider_event_id, event_type, payload },
+  { provider, providerEventId, eventType, payload },
 ) => {
   const result = await client.query(
-    `INSERT INTO webhook_events (provider,provider_event_id ,event_type, payload) 
-     VALUES( $1,$2,$3,$4) 
-     ON CONFLICT (provider, provider_event_id)
-      DO NOTHING
-      RETURNING id`,
-
-    [provider, provider_event_id, event_type, payload],
+    `INSERT INTO webhook_events (provider, provider_event_id, event_type, payload)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (provider, provider_event_id) DO NOTHING
+     RETURNING id`,
+    [provider, providerEventId, eventType, payload],
   );
   return result.rows[0];
 };
-const findPaymentByProviderid = async (
+
+const findPaymentByProviderId = async (
   client,
   { provider, providerPaymentId },
 ) => {
   const result = await client.query(
-    `SELECT * FROM payments WHERE provider_payment_id =$1 AND provider =$2 FOR UPDATE;`,
+    `SELECT * FROM payments
+     WHERE provider_payment_id = $1 AND provider = $2
+     FOR UPDATE`,
+    [providerPaymentId, provider],
   );
   return result.rows[0];
 };
+
 const findOrderForUpdate = async (client, orderId) => {
   const result = await client.query(
-    `SELECT *
-     FROM orders
-     WHERE id = $1
-     FOR UPDATE`,
+    `SELECT * FROM orders WHERE id = $1 FOR UPDATE`,
     [orderId],
   );
-
-  return result.rows[0] ?? null;
+  return result.rows[0];
 };
+
 const markWebhookEventProcessed = async (client, eventId) => {
   await client.query(
-    `INSERT INTO webhook_events (processed_at) VALUES (app_now());`,
+    `UPDATE webhook_events SET processed_at = app_now() WHERE id = $1`,
+    [eventId],
   );
 };
+
+const markPaymentStatus = async (client, paymentId, status) => {
+  const result = await client.query(
+    `UPDATE payments SET status = $2, updated_at = now()
+     WHERE id = $1
+     RETURNING *`,
+    [paymentId, status],
+  );
+  return result.rows[0];
+};
+
 export default {
-  insertEvnent,
-  findPaymentByProviderid,
+  insertWebhookEvent,
+  findPaymentByProviderId,
   findOrderForUpdate,
   markWebhookEventProcessed,
+  markPaymentStatus,
 };
