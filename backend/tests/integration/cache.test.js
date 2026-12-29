@@ -254,3 +254,29 @@ describe("fail open: Redis is down", () => {
     }
   });
 });
+
+describe("price_from_minor (Day 13, frontend)", () => {
+  it("list and detail carry the lowest seat price, cached under the v2 keys", async () => {
+    await pool.query(
+      `UPDATE event_seats SET price_minor = 7500 WHERE event_id = $1 AND seat_id = 3`,
+      [eventId],
+    );
+
+    const list = await getList();
+    const detail = await getEvent();
+
+    expect(list.body.data.events[0].price_from_minor).toBe(7500);
+    expect(detail.body.data.price_from_minor).toBe(7500);
+    expect(eventKey(eventId)).toMatch(/^seatline:v2:event:/);
+    expect(await getRedis().exists(eventKey(eventId))).toBe(1);
+    // the cached copy has it too
+    expect((await getEvent()).body.data.price_from_minor).toBe(7500);
+  });
+
+  it("does NOT contain seat counts (seat state is never cached, decision 19)", async () => {
+    const { body } = await getEvent();
+    expect(Object.keys(body.data).some((k) => k.startsWith("seats_"))).toBe(
+      false,
+    );
+  });
+});

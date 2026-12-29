@@ -19,9 +19,10 @@ const count = (cache) => (result) => {
   return result;
 };
 
-// v1 = key FORMAT version: change it when the cached shape changes, so a
+// v2 = key FORMAT version: change it when the cached shape changes, so a
 // deploy never reads data written by the old code.
-const PREFIX = "seatline:v1";
+// v2: events carry price_from_minor (Day 13, frontend).
+const PREFIX = "seatline:v2";
 export const eventKey = (id) => `${PREFIX}:event:${id}`;
 export const LIST_VERSION_KEY = `${PREFIX}:events:list:version`;
 const listKey = (version, page, limit) =>

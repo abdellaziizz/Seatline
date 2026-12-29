@@ -82,4 +82,9 @@ const login = async (req, res, next) => {
     data: safeUser,
   });
 };
-export default { register, requireRole, login, protect };
+// GET /api/auth/me: restores the session after a page refresh.
+// req.user is the row loaded by protect (never contains password_hash).
+const me = (req, res) =>
+  res.status(200).json({ status: "success", data: req.user });
+
+export default { register, requireRole, login, protect, me };

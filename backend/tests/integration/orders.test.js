@@ -329,3 +329,135 @@ describe("GET /api/orders/:id", () => {
     expect(res.status).toBe(401);
   });
 });
+
+// ---------- frontend read models (My orders, order page) ----------
+const holdMore = async (seatIds, authToken = token) => {
+  const res = await api()
+    .post(`/api/events/${eventId}/holds`)
+    .set("Authorization", `Bearer ${authToken}`)
+    .send({ seatIds });
+  expect(res.status).toBe(201);
+  return res.body.data.holdId;
+};
+const listOrders = (query = "", authToken = token) =>
+  api().get(`/api/orders${query}`).set("Authorization", `Bearer ${authToken}`);
+
+describe("GET /api/orders (My orders)", () => {
+  it("newest first, with event summary and seat positions; never the key or hash", async () => {
+    const first = await checkout("list-first-0001", {
+      holdId,
+      paymentMethod: "fake_ok",
+    });
+    await payViaWebhook(pool, first.body.data.order.id, "succeeded");
+    const secondHold = await holdMore([4, 5]);
+    const second = await checkout("list-second-001", {
+      holdId: secondHold,
+      paymentMethod: "fake_declined",
+    });
+
+    const res = await listOrders();
+
+    expect(res.status).toBe(200);
+    const { orders, pagination } = res.body.data;
+    expect(orders.map((o) => o.id)).toEqual([
+      second.body.data.order.id,
+      first.body.data.order.id,
+    ]);
+    expect(pagination).toEqual({
+      page: 1,
+      limit: 20,
+      total: 2,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    });
+
+    const paid = orders[1];
+    expect(paid.status).toBe("paid");
+    expect(paid.paid_at).toEqual(expect.any(String));
+    expect(paid.event).toMatchObject({
+      id: eventId,
+      name: "Test Event",
+      venue_name: "Test Venue",
+    });
+    expect(paid.event.starts_at).toEqual(expect.any(String));
+    // createTestSeats: section "A", row "A", number = seat id
+    expect(paid.items).toEqual(
+      HELD_SEATS.map((id) => ({
+        seat_id: id,
+        price_minor: SEAT_PRICE,
+        section: "A",
+        row: "A",
+        number: id,
+      })),
+    );
+    expect(paid.tickets).toHaveLength(HELD_SEATS.length);
+    expect(paid.tickets[0]).toMatchObject({
+      seat_id: 1,
+      section: "A",
+      row: "A",
+      number: 1,
+    });
+    expect(paid.tickets[0].code).toEqual(expect.any(String));
+
+    for (const order of orders) {
+      expect(order.idempotency_key).toBeUndefined();
+      expect(order.request_hash).toBeUndefined();
+      expect(order.user_id).toBeUndefined();
+    }
+  });
+
+  it("paginates (limit=1) and only shows the caller's own orders", async () => {
+    await checkout("page-first-0001", { holdId, paymentMethod: "fake_ok" });
+    const secondHold = await holdMore([4]);
+    await checkout("page-second-001", {
+      holdId: secondHold,
+      paymentMethod: "fake_ok",
+    });
+
+    const page2 = await listOrders("?page=2&limit=1");
+    expect(page2.body.data.orders).toHaveLength(1);
+    expect(page2.body.data.pagination).toMatchObject({
+      page: 2,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+      hasNextPage: false,
+      hasPreviousPage: true,
+    });
+
+    const other = await listOrders("", otherToken);
+    expect(other.status).toBe(200);
+    expect(other.body.data.orders).toEqual([]);
+    expect(other.body.data.pagination.total).toBe(0);
+  });
+
+  it("bad pagination: 400; no token: 401", async () => {
+    expect((await listOrders("?limit=500")).status).toBe(400);
+    expect((await api().get("/api/orders")).status).toBe(401);
+  });
+});
+
+describe("GET /api/orders/:id (order page shape)", () => {
+  it("has the event summary and seat positions, and never the key", async () => {
+    const created = await checkout("detail-shape-001", {
+      holdId,
+      paymentMethod: "fake_ok",
+    });
+    // the 202 response does not leak the key either
+    expect(created.body.data.order.idempotency_key).toBeUndefined();
+
+    const res = await api()
+      .get(`/api/orders/${created.body.data.order.id}`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    const { order } = res.body.data;
+    expect(order.status).toBe("pending");
+    expect(order.event.id).toBe(eventId);
+    expect(order.items[0]).toMatchObject({ section: "A", row: "A", number: 1 });
+    expect(order.tickets).toEqual([]);
+    expect(order.idempotency_key).toBeUndefined();
+    expect(order.request_hash).toBeUndefined();
+  });
+});

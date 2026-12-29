@@ -13,7 +13,8 @@ Express 5 · PostgreSQL 18 · Redis 8 · Zod · Vitest + Testcontainers · k6.
 docker compose up -d          # postgres + redis
 cp .env.example .env          # fill in the values (REDIS_HOST=localhost outside Docker)
 npm run db:migrate
-npm run dev
+npm run db:seed               # demo event with 500 seats
+npm run dev                   # API with auto-restart (nodemon); npm start in production
 npm run test:run              # needs Docker (Testcontainers)
 npm run load:test             # k6 flash sale vs the real API (needs Docker + k6)
 ```

@@ -10,6 +10,8 @@ import {
 import {
   getEvents,
   getEventById,
+  getMyEvents,
+  getMyEvent,
   postEvent,
   deleteEvent,
   updateEvent,
@@ -24,6 +26,16 @@ const organiserOnly = [
   authController.protect,
   authController.requireRole("organiser"),
 ];
+
+// organiser only, declared BEFORE "/:id": otherwise Express matches "mine" as
+// an event id (and the uuid validation answers 400).
+router.get("/mine", ...organiserOnly, validate(paginationSchema), getMyEvents);
+router.get(
+  "/mine/:id",
+  ...organiserOnly,
+  validate(eventIdParamsSchema),
+  getMyEvent,
+);
 
 // public
 router.get("/", validate(paginationSchema), getEvents);

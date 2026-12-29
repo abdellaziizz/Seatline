@@ -216,7 +216,71 @@ const releaseHoldOfOrder = async (client, holdId) => {
     [holdId],
   );
 };
+// ---------- read models for the client (GET /orders, GET /orders/:id) ----------
+// Explicit column list: idempotency_key, request_hash and user_id never leave
+// the database here. Items and tickets carry the seat's section/row/number
+// (from event_seats: seat positions never change after creation) and the
+// order carries a small event summary, so the UI needs no extra requests.
+const ORDER_DETAILS_SELECT = `
+  SELECT o.id, o.event_id, o.hold_id, o.status, o.total_minor, o.currency,
+         o.failure_reason, o.created_at, o.updated_at, o.paid_at,
+         json_build_object('id', e.id, 'name', e.name,
+                           'venue_name', e.venue_name,
+                           'starts_at', e.starts_at) AS event,
+         COALESCE((SELECT json_agg(json_build_object(
+                     'seat_id', oi.seat_id, 'price_minor', oi.price_minor,
+                     'section', s.section, 'row', s.row, 'number', s.number)
+                     ORDER BY oi.seat_id)
+                   FROM order_items oi
+                   JOIN event_seats s
+                     ON s.event_id = oi.event_id AND s.seat_id = oi.seat_id
+                   WHERE oi.order_id = o.id), '[]') AS items,
+         COALESCE((SELECT json_agg(json_build_object(
+                     'id', t.id, 'seat_id', t.seat_id, 'code', t.code,
+                     'section', s.section, 'row', s.row, 'number', s.number)
+                     ORDER BY t.seat_id)
+                   FROM tickets t
+                   JOIN event_seats s
+                     ON s.event_id = t.event_id AND s.seat_id = t.seat_id
+                   WHERE t.order_id = o.id), '[]') AS tickets
+  FROM orders o
+  JOIN events e ON e.id = o.event_id`;
+
+// Ownership in the WHERE: another user's order -> undefined -> 404.
+const findOrderDetails = async (client, orderId, userId) => {
+  const result = await client.query(
+    `${ORDER_DETAILS_SELECT}
+     WHERE o.id = $1 AND o.user_id = $2`,
+    [orderId, userId],
+  );
+  return result.rows[0];
+};
+
+// Newest first; id breaks ties so pages never overlap.
+// Uses orders_user_id_idx (user_id, created_at DESC).
+const findOrdersByUser = async (client, userId, limit, offset) => {
+  const result = await client.query(
+    `${ORDER_DETAILS_SELECT}
+     WHERE o.user_id = $1
+     ORDER BY o.created_at DESC, o.id DESC
+     LIMIT $2 OFFSET $3`,
+    [userId, limit, offset],
+  );
+  return result.rows;
+};
+
+const countOrdersByUser = async (client, userId) => {
+  const result = await client.query(
+    `SELECT COUNT(*)::int AS n FROM orders WHERE user_id = $1`,
+    [userId],
+  );
+  return result.rows[0].n;
+};
+
 export {
+  findOrderDetails,
+  findOrdersByUser,
+  countOrdersByUser,
   lockHeldSeatsOfHold,
   releaseHoldOfOrder,
   extendHold,

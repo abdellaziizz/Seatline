@@ -239,3 +239,42 @@ Day 8 will replace 5A/5B with an asynchronous provider + webhook.
     (5xx, timeouts). Correctness (exactly N sold, 0 duplicates) and the latency target
     (hold p95 < 2 s) are reported separately: the 5,000-buyer run is correct but misses the
     latency target.
+
+## Day 13: API additions for the frontend
+
+39. `display_name` is returned by register, login and the new `GET /api/auth/me` (protected). `/me`
+    turns a saved token back into a user after a page refresh. It returns the row `protect`
+    already loaded, so it costs no extra query. `password_hash` is still selected only by
+    `findUserByEmail` and removed in the login controller.
+
+40. `GET /api/orders?page&limit`: the caller's orders, newest first (`orders_user_id_idx`), with
+    the same pagination shape as events. The list and `GET /api/orders/:id` use one read model:
+    - an explicit column list, so `idempotency_key`, `request_hash` and `user_id` are never
+      selected;
+    - an `event` summary `{ id, name, venue_name, starts_at }`;
+    - each item and ticket carries `section`, `row` and `number`, joined from `event_seats`
+      (seat positions never change after creation).
+    `toPublicOrder` now strips `idempotency_key` as well, so checkout responses don't echo it.
+    The client chose the key and already has it. The checkout transaction itself is unchanged.
+
+41. `GET /api/events/mine` and `/api/events/mine/:id` (organiser only): own events in EVERY
+    status, with live seat counts from `event_seats_effective` (lazy expiry applied, so an
+    expired hold already counts as available, without the sweeper) and revenue from PAID orders
+    only. Never cached: these numbers change with every hold. Both are declared before `/:id`,
+    otherwise Express matches "mine" as an id. Another organiser's event gives 404, as PATCH and
+    DELETE do.
+
+42. Sections are not stored: `createEvent` expands them into seats. `/mine/:id` rebuilds them
+    from the seats, grouped by section and ordered by the lowest `seat_id` (creation order):
+    `rows = COUNT(DISTINCT row)`, `seats_per_row = MAX(number)`, `price_minor`, `seat_count`. The
+    edit page shows them read-only: seats and prices cannot change after creation. Currency is
+    read-only there too: `updateEvent` does not write it (prices are stored in that currency).
+
+43. `price_from_minor` (lowest seat price) is added to the public list and detail. Prices never
+    change after creation, so it is safe to cache. The cache prefix moves to `seatline:v2`, so
+    no old cached object without the field is ever served after a deploy. Seat COUNTS are
+    deliberately NOT added to public events: seat state is never cached (decision 19). The
+    frontend computes "seats left" from the uncached seat map.
+
+44. `npm run dev` (nodemon) and `npm start`. nodemon watches `backend/src` and `.env` only, and
+    ignores `frontend/`, `docs/` and the test, load and bench folders.

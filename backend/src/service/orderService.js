@@ -5,9 +5,14 @@ import AppError from "../utils/appError.js";
 import config from "../config/config.js";
 import fakeProvider, { outcomeForMethod } from "./fakeProvider.js";
 import webhookRepository from "../repositories/webhookRepository.js";
-// request_hash is internal (used only to detect key misuse): never send it.
+// request_hash is internal (used only to detect key misuse) and the client
+// already knows its own idempotency_key: never send either of them.
 const toPublicOrder = (order) => {
-  const { request_hash: _requestHash, ...publicOrder } = order;
+  const {
+    request_hash: _requestHash,
+    idempotency_key: _idempotencyKey,
+    ...publicOrder
+  } = order;
   return publicOrder;
 };
 
@@ -145,12 +150,37 @@ const checkout = async ({
 
 // Read-only: no transaction needed, the pool has the same .query() as a client.
 const getOrder = async ({ orderId, userId }) => {
-  const order = await orderRepository.findOrderById(getPool(), orderId, userId);
+  const order = await orderRepository.findOrderDetails(
+    getPool(),
+    orderId,
+    userId,
+  );
   if (!order) {
     throw new AppError("Order not found", 404, "ORDER_NOT_FOUND");
   }
   return toPublicOrder(order);
 };
+// The signed-in user's orders, newest first. Same pagination shape as events.
+const listOrders = async ({ userId, page, limit }) => {
+  const pool = getPool();
+  const [total, orders] = await Promise.all([
+    orderRepository.countOrdersByUser(pool, userId),
+    orderRepository.findOrdersByUser(pool, userId, limit, (page - 1) * limit),
+  ]);
+  const totalPages = Math.ceil(total / limit);
+  return {
+    orders: orders.map(toPublicOrder),
+    pagination: {
+      page,
+      limit,
+      totalPages,
+      total,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    },
+  };
+};
+
 const completePaidOrder = async (client, { order, payment }) => {
   const holdId = order.hold_id;
   const seatIds = await orderRepository.findOrderSeatIds(client, order.id);
@@ -198,4 +228,10 @@ const completeFailedOrder = async (client, order, reason) => {
   return toPublicOrder(failedOrder);
 };
 
-export default { checkout, getOrder, completePaidOrder, completeFailedOrder };
+export default {
+  checkout,
+  getOrder,
+  listOrders,
+  completePaidOrder,
+  completeFailedOrder,
+};

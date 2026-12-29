@@ -10,12 +10,18 @@ const countEvents = async () => {
   );
   return Number(result.rows[0].count);
 };
+// Lowest seat price of an event ("From EGP 150.00"). Prices never change after
+// creation, so this is safe to cache. Seat COUNTS are never added here:
+// seat state is never cached (decision 19).
+const PRICE_FROM = `(SELECT MIN(s.price_minor) FROM event_seats s
+                    WHERE s.event_id = e.id) AS price_from_minor`;
+
 const findEvents = async (limit, offset) => {
   const result = await getPool().query(
-    `SELECT *
-FROM events
-WHERE status = 'published'
-ORDER BY starts_at ASC, id ASC 
+    `SELECT e.*, ${PRICE_FROM}
+FROM events e
+WHERE e.status = 'published'
+ORDER BY e.starts_at ASC, e.id ASC
 LIMIT $1 OFFSET $2`,
     [limit, offset],
   );
@@ -26,10 +32,10 @@ LIMIT $1 OFFSET $2`,
 // unpublished event is never visible (or cached) for everyone.
 const findEventsById = async (id) => {
   const result = await getPool().query(
-    `SELECT *
-FROM events
-WHERE id = $1
-  AND status = 'published'`,
+    `SELECT e.*, ${PRICE_FROM}
+FROM events e
+WHERE e.id = $1
+  AND e.status = 'published'`,
     [id],
   );
   return result.rows[0];
@@ -157,8 +163,97 @@ const createEvent = async ({
     return { ...event, seatCount: seats.length };
   });
 };
+// ---------- organiser views (GET /events/mine, /events/mine/:id) ----------
+// Every status (draft, published, cancelled), only the organiser's own events.
+// Live seat counts come from event_seats_effective (lazy expiry applied, so an
+// expired hold already counts as available) and revenue from PAID orders.
+// Never cached: these numbers change with every hold.
+const MY_EVENT_SELECT = `
+  SELECT e.*,
+         seats.total     AS seats_total,
+         seats.sold      AS seats_sold,
+         seats.held      AS seats_held,
+         seats.available AS seats_available,
+         seats.price_from_minor,
+         paid.orders     AS paid_orders,
+         paid.revenue    AS revenue_minor
+  FROM events e
+  CROSS JOIN LATERAL (
+    SELECT COUNT(*)::int                                      AS total,
+           COUNT(*) FILTER (WHERE v.status = 'sold')::int      AS sold,
+           COUNT(*) FILTER (WHERE v.status = 'held')::int      AS held,
+           COUNT(*) FILTER (WHERE v.status = 'available')::int AS available,
+           MIN(v.price_minor)                                  AS price_from_minor
+    FROM event_seats_effective v
+    WHERE v.event_id = e.id
+  ) seats
+  CROSS JOIN LATERAL (
+    SELECT COUNT(*)::int                     AS orders,
+           COALESCE(SUM(o.total_minor), 0)  AS revenue
+    FROM orders o
+    WHERE o.event_id = e.id AND o.status = 'paid'
+  ) paid`;
+
+// SUM() is bigint -> pg returns a string. Revenue in minor units stays far
+// below 2^53, so a JS number is exact.
+const withNumericRevenue = (row) =>
+  row && { ...row, revenue_minor: Number(row.revenue_minor) };
+
+const countEventsByOrganiser = async (organiserId) => {
+  const result = await getPool().query(
+    "SELECT COUNT(*)::int AS n FROM events WHERE organiser_id = $1",
+    [organiserId],
+  );
+  return result.rows[0].n;
+};
+
+const findEventsByOrganiser = async (organiserId, limit, offset) => {
+  const result = await getPool().query(
+    `${MY_EVENT_SELECT}
+     WHERE e.organiser_id = $1
+     ORDER BY e.created_at DESC, e.id DESC
+     LIMIT $2 OFFSET $3`,
+    [organiserId, limit, offset],
+  );
+  return result.rows.map(withNumericRevenue);
+};
+
+// Not found OR not the owner -> undefined (the controller answers 404).
+const findEventByOrganiser = async (eventId, organiserId) => {
+  const result = await getPool().query(
+    `${MY_EVENT_SELECT}
+     WHERE e.id = $1 AND e.organiser_id = $2`,
+    [eventId, organiserId],
+  );
+  return withNumericRevenue(result.rows[0]);
+};
+
+// Sections are not stored as rows: createEvent expands them into seats. Rebuild
+// them from the seats, in creation order (lowest seat_id first). Rows are
+// labelled A, B, ... and numbered 1..seatsPerRow, so COUNT(DISTINCT row) and
+// MAX(number) give back the layout that was sent.
+const findSectionsOfEvent = async (eventId) => {
+  const result = await getPool().query(
+    `SELECT section                AS name,
+            COUNT(DISTINCT row)::int AS rows,
+            MAX(number)            AS seats_per_row,
+            MIN(price_minor)       AS price_minor,
+            COUNT(*)::int          AS seat_count
+     FROM event_seats
+     WHERE event_id = $1
+     GROUP BY section
+     ORDER BY MIN(seat_id)`,
+    [eventId],
+  );
+  return result.rows;
+};
+
 // Hold queries moved to repositories/holdRepository.js
 export {
+  countEventsByOrganiser,
+  findEventsByOrganiser,
+  findEventByOrganiser,
+  findSectionsOfEvent,
   countEvents,
   findEvents,
   findEventsById,

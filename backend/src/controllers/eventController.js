@@ -20,6 +20,21 @@ const getEventById = async (req, res, next) => {
   return res.status(200).json({ status: "success", data: event });
 };
 
+// GET /api/events/mine: the organiser's own events, every status. No X-Cache
+// header: these are never cached.
+const getMyEvents = async (req, res) => {
+  const { page, limit } = req.validated.query;
+  const data = await eventService.listMyEvents(req.user.id, page, limit);
+  return res.status(200).json({ status: "success", data });
+};
+
+const getMyEvent = async (req, res, next) => {
+  const event = await eventService.getMyEvent(req.params.id, req.user.id);
+  // Not found OR not the owner -> same 404 (don't reveal that it exists).
+  if (!event) return next(new AppError("Event not found", 404, "NOT_FOUND"));
+  return res.status(200).json({ status: "success", data: event });
+};
+
 const postEvent = async (req, res) => {
   // organiserId comes from the verified token (req.user), never from the body.
   // If the insert fails it throws, and the error handler deals with it.
@@ -50,4 +65,12 @@ const deleteEvent = async (req, res, next) => {
   return res.status(204).end();
 };
 // Hold handlers moved to controllers/holdController.js
-export { getEvents, getEventById, postEvent, deleteEvent, updateEvent };
+export {
+  getEvents,
+  getEventById,
+  getMyEvents,
+  getMyEvent,
+  postEvent,
+  deleteEvent,
+  updateEvent,
+};

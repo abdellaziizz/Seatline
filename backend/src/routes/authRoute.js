@@ -10,4 +10,5 @@ router.post(
   authController.register,
 );
 router.post("/login", validate(loginSchema), authController.login);
+router.get("/me", authController.protect, authController.me);
 export default router;

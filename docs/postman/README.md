@@ -1,6 +1,6 @@
 # Testing the API with Postman
 
-The collection [SeatLine.postman_collection.json](SeatLine.postman_collection.json) has 24
+The collection [SeatLine.postman_collection.json](SeatLine.postman_collection.json) has 28
 requests, each with a test. It saves tokens, seat ids, hold ids and order ids into variables by
 itself, so you only press **Send** (or **Run**).
 
@@ -42,7 +42,7 @@ Or open the requests one by one, in order:
 | # | request | expected |
 |---|---|---|
 | 0 | `GET /health`, `GET /metrics` | 200, Prometheus text |
-| 1 | Register buyer → Login buyer | 201 → 200, token saved |
+| 1 | Register buyer → Login buyer → Me | 201 → 200, token saved → 200 with `display_name` |
 | 2 | List events (send twice) | 200, `X-Cache: MISS` then `HIT` |
 | 2 | Seat map | 200, two free seats saved |
 | 3 | Hold seat | **201**, `holdId` saved, `RateLimit-*` headers |
@@ -50,6 +50,7 @@ Or open the requests one by one, in order:
 | 3 | Checkout (`Idempotency-Key`) | **202 `pending`** |
 | 3 | Checkout replay, same key | **200**, `Idempotent-Replayed: true`, same order id |
 | 3 | Get order (wait ~2 s) | `paid`: the signed webhook arrived |
+| 3 | My orders | the new order first, with event name and seat positions |
 | 4 | Hold another seat → Release hold | 201 → 200, seat released |
 | 5 | No token / no key / bad body / customer creates event | 401 / 400 / 400 / 403 |
 
@@ -67,8 +68,8 @@ A new account is always a `customer`. To make an organiser:
    docker exec -it seatline_postgres psql -U <DB_USER> -d <DB_NAME> \
      -c "UPDATE users SET role = 'organiser' WHERE email = 'organiser@example.com';"
    ```
-3. Run folder 6: login → create event (`draft`) → the public gets 404 → publish → the public
-   gets 200.
+3. Run folder 6: login → create event (`draft`) → My events / My event (live counts, sections)
+   → the public gets 404 → publish → the public gets 200.
 
 ## 5. See the rate limiter (429)
 

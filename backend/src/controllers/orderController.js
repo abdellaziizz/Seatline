@@ -33,4 +33,15 @@ const getOrder = async (req, res) => {
   return res.status(200).json({ status: "success", data: { order } });
 };
 
-export default { postOrder, getOrder };
+// GET /api/orders?page&limit (paginationSchema: defaults + coercion)
+const listOrders = async (req, res) => {
+  const { page, limit } = req.validated.query;
+  const data = await orderService.listOrders({
+    userId: req.user.id,
+    page,
+    limit,
+  });
+  return res.status(200).json({ status: "success", data });
+};
+
+export default { postOrder, getOrder, listOrders };

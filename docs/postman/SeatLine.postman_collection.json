@@ -195,6 +195,52 @@
           ]
         },
         {
+          "name": "Me (restore session)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "What the frontend calls after a page refresh to turn a saved token back into a user.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 + the signed-in user with display_name\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const u = pm.response.json().data;",
+                  "  pm.expect(u.email).to.eql(pm.collectionVariables.get(\"buyerEmail\"));",
+                  "  pm.expect(u.display_name).to.eql(\"Postman Buyer\");",
+                  "  pm.expect(u.password_hash).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Login with wrong password -> 401",
           "request": {
             "method": "POST",
@@ -286,6 +332,10 @@
                   "pm.test(\"200 + X-Cache header\", () => {",
                   "  pm.response.to.have.status(200);",
                   "  pm.expect([\"HIT\", \"MISS\"]).to.include(pm.response.headers.get(\"X-Cache\"));",
+                  "});",
+                  "pm.test(\"events carry price_from_minor\", () => {",
+                  "  const e = pm.response.json().data.events[0];",
+                  "  pm.expect(e.price_from_minor).to.be.a(\"number\");",
                   "});"
                 ]
               }
@@ -667,6 +717,63 @@
                   "pm.test(\"order is paid\", () => {",
                   "  pm.response.to.have.status(200);",
                   "  pm.expect(pm.response.json().data.order.status).to.eql(\"paid\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200, newest first, with event + seat positions, no key\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const { orders, pagination } = pm.response.json().data;",
+                  "  pm.expect(pagination.page).to.eql(1);",
+                  "  pm.expect(orders[0].id).to.eql(pm.collectionVariables.get(\"orderId\"));",
+                  "  pm.expect(orders[0].event.name).to.be.a(\"string\");",
+                  "  pm.expect(orders[0].tickets[0]).to.have.keys(\"id\", \"seat_id\", \"code\", \"section\", \"row\", \"number\");",
+                  "  pm.expect(orders[0].idempotency_key).to.be.undefined;",
                   "});"
                 ]
               }
@@ -1106,6 +1213,108 @@
                   "  const e = pm.response.json().data;",
                   "  pm.expect(e.status).to.eql(\"draft\");",
                   "  pm.collectionVariables.set(\"newEventId\", e.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My events (every status)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/mine?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "events",
+                "mine"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Organiser only. Never cached. Declared before /:id in the router.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organiserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200, includes the new draft with live counts\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const ev = pm.response.json().data.events.find((e) => e.id === pm.collectionVariables.get(\"newEventId\"));",
+                  "  pm.expect(ev.status).to.eql(\"draft\");",
+                  "  pm.expect(ev.seats_total).to.eql(120);",
+                  "  pm.expect(ev.revenue_minor).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My event (with sections)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/mine/{{newEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "events",
+                "mine",
+                "{{newEventId}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organiserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 + sections rebuilt from the seats\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const ev = pm.response.json().data;",
+                  "  pm.expect(ev.sections.map((s) => s.name)).to.eql([\"VIP\", \"Regular\"]);",
+                  "  pm.expect(ev.sections[0]).to.include({ rows: 2, seats_per_row: 10, price_minor: 150000 });",
                   "});"
                 ]
               }
