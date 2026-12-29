@@ -23,7 +23,10 @@ export const holdSeatsViaApi = async (token, eventId, seatIds) => {
   return res.body.data.holdId;
 };
 
-export const checkoutViaApi = (token, { holdId, key, paymentMethod = "fake_ok" }) =>
+export const checkoutViaApi = (
+  token,
+  { holdId, key, paymentMethod = "fake_ok" },
+) =>
   api()
     .post("/api/orders")
     .set("Authorization", `Bearer ${token}`)

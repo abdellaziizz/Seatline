@@ -30,9 +30,10 @@ const orderRow = () => one(`SELECT * FROM orders WHERE id = $1`, [orderId]);
 const paymentRow = () =>
   one(`SELECT * FROM payments WHERE order_id = $1`, [orderId]);
 const ticketCount = () =>
-  count(`SELECT COUNT(*)::int AS n FROM tickets WHERE order_id = $1`, [orderId]);
-const eventRows = () =>
-  count(`SELECT COUNT(*)::int AS n FROM webhook_events`);
+  count(`SELECT COUNT(*)::int AS n FROM tickets WHERE order_id = $1`, [
+    orderId,
+  ]);
+const eventRows = () => count(`SELECT COUNT(*)::int AS n FROM webhook_events`);
 
 // A correctly built webhook for the current order (not sent yet).
 const buildFor = async (outcome, options = {}) =>
@@ -142,7 +143,10 @@ describe("signature", () => {
 
   it("body changed after signing: 401 (we verify the raw bytes)", async () => {
     const webhook = await buildFor("failed");
-    webhook.rawBody = webhook.rawBody.replace("payment.failed", "payment.succeeded");
+    webhook.rawBody = webhook.rawBody.replace(
+      "payment.failed",
+      "payment.succeeded",
+    );
     const res = await sendWebhook(webhook);
 
     expect(res.status).toBe(401);

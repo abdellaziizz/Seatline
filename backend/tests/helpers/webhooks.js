@@ -13,7 +13,10 @@ export const getProviderPaymentId = async (pool, orderId) => {
 
 // POST a (signed) webhook built by buildWebhook().
 export const sendWebhook = (webhook) =>
-  api().post("/api/webhooks/fakepay").set(webhook.headers).send(webhook.rawBody);
+  api()
+    .post("/api/webhooks/fakepay")
+    .set(webhook.headers)
+    .send(webhook.rawBody);
 
 // Build + send a correctly signed webhook for an order.
 // options: { timestamp, eventId } to create old or duplicate events.

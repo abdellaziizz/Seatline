@@ -129,12 +129,12 @@ describe("POST /api/orders", () => {
     expect(order.paid_at).not.toBeNull();
 
     // database
-    expect(
-      await countRows("tickets", "order_id = $1", [order.id]),
-    ).toBe(HELD_SEATS.length);
-    expect(
-      await countRows("order_items", "order_id = $1", [order.id]),
-    ).toBe(HELD_SEATS.length);
+    expect(await countRows("tickets", "order_id = $1", [order.id])).toBe(
+      HELD_SEATS.length,
+    );
+    expect(await countRows("order_items", "order_id = $1", [order.id])).toBe(
+      HELD_SEATS.length,
+    );
     expect(
       await countRows("payments", "order_id = $1 AND status = 'succeeded'", [
         order.id,

@@ -111,9 +111,10 @@ describe("sweepExpiredHolds", () => {
     const order = await one(`SELECT * FROM orders WHERE id = $1`, [orderId]);
     expect(order.status).toBe("failed");
     expect(order.failure_reason).toBe("payment_timeout");
-    const payment = await one(`SELECT status FROM payments WHERE order_id = $1`, [
-      orderId,
-    ]);
+    const payment = await one(
+      `SELECT status FROM payments WHERE order_id = $1`,
+      [orderId],
+    );
     expect(payment.status).toBe("failed");
   });
 
@@ -135,9 +136,10 @@ describe("sweepExpiredHolds", () => {
       orderStatus: "failed",
       refunded: true,
     });
-    const payment = await one(`SELECT status FROM payments WHERE order_id = $1`, [
-      orderId,
-    ]);
+    const payment = await one(
+      `SELECT status FROM payments WHERE order_id = $1`,
+      [orderId],
+    );
     expect(payment.status).toBe("refunded");
   });
 });
