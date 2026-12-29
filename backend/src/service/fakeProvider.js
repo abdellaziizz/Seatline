@@ -54,8 +54,10 @@ const buildWebhook = ({
   };
 };
 
-// Dev only: POST the signed webhook to ourselves after a short delay, like a
-// real provider would. Tests never use this: they send webhooks themselves.
+// POST the signed webhook to ourselves after a short delay, like a real
+// provider would. Only when FAKE_PROVIDER_ENABLED (default: development):
+// without it a deployed demo would leave every order pending until the
+// sweeper fails it. Tests send webhooks themselves.
 // Errors are only logged: an unhandled rejection would shut the server down.
 const deliverWebhook = ({
   providerPaymentId,
@@ -63,7 +65,7 @@ const deliverWebhook = ({
   outcome,
   delayMs = 2000,
 }) => {
-  if (config.nodeEnv !== "development") return;
+  if (!config.fakeProviderEnabled) return;
   setTimeout(() => {
     const { rawBody, headers } = buildWebhook({
       providerPaymentId,

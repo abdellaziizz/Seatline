@@ -302,3 +302,20 @@ Day 8 will replace 5A/5B with an asynchronous provider + webhook.
       every 5 s and would otherwise measure itself. `/metrics` was never timed (decision 36).
     - The totals are per process and start at 0 when the API restarts. With several API
       processes each would report its own; Prometheus (`/metrics`) stays the real monitoring.
+
+## Phase 6: deploy settings
+
+47. Three settings for a deployed demo; the defaults keep local development as it was.
+    - `HOST` (default `127.0.0.1`): the interface to listen on. In a container behind a reverse
+      proxy use `0.0.0.0`. Never expose the port itself; the proxy is the only way in.
+    - `TRUST_PROXY` (default: none): Express `trust proxy` as a HOP COUNT, e.g. `1` for one
+      Caddy in front. Then `req.ip` is the client from `X-Forwarded-For`, so anonymous rate
+      limits are per client and not one budget for the proxy (decision 29). `true` is refused: it
+      trusts any `X-Forwarded-For` a client sends, so anyone could fake their IP and get a fresh
+      budget.
+    - `FAKE_PROVIDER_ENABLED` (default: on in development, off otherwise): the fake provider
+      posts its signed webhook to `APP_URL`. Before this setting it only did so in
+      development, so on a deployed demo every order stayed pending and the sweeper then failed
+      it. **Demo only**: with it on, every order is "paid" without real money, and the API logs
+      a warning at startup in production. `APP_URL` must reach the API from itself (e.g.
+      `http://127.0.0.1:3000`).

@@ -1,4 +1,5 @@
 import express from "express";
+import config from "./config/config.js";
 import { getPool } from "../src/config/db.js";
 import * as Redis from "../src/config/redis.js";
 import { httpLogger } from "./log.js";
@@ -14,6 +15,9 @@ import webhookRouter from "./routes/webhookRoute.js";
 import systemRouter from "./routes/systemRoute.js";
 import { metricsMiddleware, metricsHandler } from "./metrics/metrics.js";
 const app = express();
+// Behind a reverse proxy, req.ip must be the CLIENT, not the proxy: the
+// rate limiter keys anonymous requests by IP (decision 29). Off by default.
+app.set("trust proxy", config.trustProxy);
 
 app.use(httpLogger);
 app.use(metricsMiddleware);

@@ -5,8 +5,13 @@ import { closePool } from "./config/db.js";
 import * as Redis from "./config/redis.js";
 import holdSweeper from "./jobs/holdSweeper.js";
 const server = app.listen(config.port, config.host, () => {
-  console.log(`app is listen on ${config.port}`);
+  console.log(`app is listen on ${config.host}:${config.port}`);
 });
+if (config.fakeProviderEnabled && config.nodeEnv === "production") {
+  logger.warn(
+    "FAKE_PROVIDER_ENABLED: the fake payment provider is on. Demo only: every order is 'paid' without real money.",
+  );
+}
 holdSweeper.startSweeper(config.sweepIntervalMs);
 // Start connecting to Redis now, so the first requests find it ready.
 // (If Redis is down the app still works: the cache fails open.)

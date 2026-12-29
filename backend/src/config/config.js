@@ -9,9 +9,31 @@ if (process.env.NODE_ENV !== "test") {
     quiet: true,
   });
 }
+// An empty value in .env (HOST=) means "use the default", like a missing one.
+const optional = (schema) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema);
+
 const envschema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]),
   PORT: z.coerce.number().int().positive(),
+  // Interface to listen on. 127.0.0.1 = this machine only (safe default);
+  // 0.0.0.0 inside a container so the reverse proxy can reach the API.
+  HOST: optional(z.string().min(1).default("127.0.0.1")),
+  // Express "trust proxy" (decision 29): how many reverse proxies sit in
+  // front of the API, e.g. 1 for Caddy. Unset = none: req.ip is the socket
+  // address. "true" is refused: it would trust any X-Forwarded-For a client
+  // sends, so anyone could fake their IP and get a fresh rate-limit budget.
+  TRUST_PROXY: optional(
+    z
+      .string()
+      .optional()
+      .refine((v) => v !== "true", {
+        message: "TRUST_PROXY: use a hop count such as 1, not true",
+      }),
+  ),
+  // DEMO ONLY: the fake payment provider posts its signed webhook to APP_URL.
+  // Default: on in development, off otherwise (a real provider sends its own).
+  FAKE_PROVIDER_ENABLED: optional(z.enum(["true", "false"]).optional()),
   JWT_SECRET: z
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters long"),
@@ -51,10 +73,21 @@ if (!parsedEnv.success) {
   process.exit(1);
 }
 
+// "1" -> 1 (hop count); "loopback", "10.0.0.0/8, 127.0.0.1"... -> as is.
+export const parseTrustProxy = (value) => {
+  if (value === undefined || value === "" || value === "false") return false;
+  return /^\d+$/.test(value) ? Number(value) : value;
+};
+
+const env = parsedEnv.data;
 export default {
-  nodeEnv: parsedEnv.data.NODE_ENV,
-  port: parsedEnv.data.PORT || 3000,
-  host: "127.0.0.1",
+  nodeEnv: env.NODE_ENV,
+  port: env.PORT || 3000,
+  host: env.HOST,
+  trustProxy: parseTrustProxy(env.TRUST_PROXY),
+  fakeProviderEnabled: env.FAKE_PROVIDER_ENABLED
+    ? env.FAKE_PROVIDER_ENABLED === "true"
+    : env.NODE_ENV === "development",
   env: parsedEnv.data.NODE_ENV,
   jwtSecret: parsedEnv.data.JWT_SECRET,
   jwtExpiresIn: parsedEnv.data.JWT_EXPIRES_IN,
