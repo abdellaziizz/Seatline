@@ -53,14 +53,19 @@ const parseRetryAfter = (details, headers) => {
 // Build an ApiError from a non-2xx response. Exported for tests.
 export const toApiError = (status, json, headers) => {
   const body = json && typeof json === "object" ? json : {};
+  const code = typeof body.code === "string" ? body.code : undefined;
+  // A 500 is always unexpected (handled errors are 4xx or 503). In
+  // development its message (and code) can be a raw database error, so its
+  // text is never shown.
+  const unexpected = status === 500;
   const message =
-    typeof body.message === "string" && body.message
+    !unexpected && typeof body.message === "string" && body.message
       ? body.message
       : (FALLBACK_MESSAGES[status] ??
         "Something went wrong. Please try again.");
   return new ApiError({
     status,
-    code: typeof body.code === "string" ? body.code : undefined,
+    code,
     message,
     details: body.details,
     retryAfterSeconds: parseRetryAfter(body.details, headers),

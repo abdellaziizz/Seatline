@@ -57,3 +57,29 @@ export const formatClock = (totalSeconds) => {
   const seconds = safe % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
+
+const dateOnly = new Intl.DateTimeFormat(LOCALE, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+const timeZone = new Intl.DateTimeFormat(LOCALE, {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  second: "2-digit",
+  timeZoneName: "short",
+});
+
+// "Dec 28, 2026"
+export const formatDate = (value) => {
+  const date = valid(value);
+  return date ? dateOnly.format(date) : "";
+};
+
+// "Dec 28, 8:31:04 PM GMT+2" (timeline entries)
+export const formatTimestamp = (value) => {
+  const date = valid(value);
+  return date ? timeZone.format(date) : "";
+};

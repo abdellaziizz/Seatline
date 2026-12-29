@@ -12,6 +12,7 @@ export default function Field({
   hint,
   type = "text",
   labelAside,
+  multiline = false,
   className = "",
   inputClassName = "",
   ...inputProps
@@ -21,6 +22,7 @@ export default function Field({
   const hintId = `${id}-hint`;
   const [reveal, setReveal] = useState(false);
   const isPassword = type === "password";
+  const Control = multiline ? "textarea" : "input";
   const describedBy = [error ? errorId : null, hint ? hintId : null]
     .filter(Boolean)
     .join(" ");
@@ -37,9 +39,9 @@ export default function Field({
         {labelAside}
       </div>
       <div className="relative flex items-center">
-        <input
+        <Control
           id={id}
-          type={isPassword && reveal ? "text" : type}
+          type={multiline ? undefined : isPassword && reveal ? "text" : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
           className={`${INPUT} ${isPassword ? "pr-11" : ""} ${

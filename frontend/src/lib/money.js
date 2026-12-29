@@ -19,7 +19,11 @@ export const minorDigits = (currency) =>
 
 export const formatMoney = (minor, currency) => {
   if (!Number.isInteger(minor) || !currency) return "";
-  return formatterFor(currency).format(minor / 10 ** minorDigits(currency));
+  try {
+    return formatterFor(currency).format(minor / 10 ** minorDigits(currency));
+  } catch {
+    return ""; // not a currency code (e.g. half-typed in a form)
+  }
 };
 
 export const sumMinor = (values) =>

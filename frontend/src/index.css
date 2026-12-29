@@ -44,3 +44,17 @@
     );
   }
 }
+
+@layer components {
+  /* Create/edit event preview: a whole section drawn by ONE element (a dot
+     per seat from a repeating gradient), so 5,000 seats stay cheap to redraw
+     on every keystroke. */
+  .seat-preview-grid {
+    background-image: radial-gradient(
+      circle at center,
+      rgb(var(--primary)) 0 2px,
+      transparent 2.5px
+    );
+    background-size: 8px 8px;
+  }
+}

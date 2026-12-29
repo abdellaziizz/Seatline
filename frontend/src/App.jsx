@@ -10,6 +10,12 @@ import SeatSelectionPage from "./features/seats/SeatSelectionPage.jsx";
 import CheckoutPage from "./features/checkout/CheckoutPage.jsx";
 import ProcessingPage from "./features/orders/ProcessingPage.jsx";
 import OrderPage from "./features/orders/OrderPage.jsx";
+import MyOrdersPage from "./features/orders/MyOrdersPage.jsx";
+import OrganiserDashboardPage from "./features/organiser/OrganiserDashboardPage.jsx";
+import {
+  CreateEventPage,
+  EditEventPage,
+} from "./features/organiser/EventFormPage.jsx";
 import ComingSoon from "./features/placeholder/ComingSoon.jsx";
 import NotFoundPage from "./features/placeholder/NotFoundPage.jsx";
 
@@ -27,16 +33,12 @@ export default function App() {
           <Route path="checkout/:holdId" element={<CheckoutPage />} />
           <Route path="orders/:id/processing" element={<ProcessingPage />} />
           <Route path="orders/:id" element={<OrderPage />} />
-          <Route
-            path="orders"
-            element={<ComingSoon title="My orders" phase={4} />}
-          />
+          <Route path="orders" element={<MyOrdersPage />} />
         </Route>
         <Route element={<RequireOrganiser />}>
-          <Route
-            path="organiser"
-            element={<ComingSoon title="Organizer dashboard" phase={4} />}
-          />
+          <Route path="organiser" element={<OrganiserDashboardPage />} />
+          <Route path="organiser/events/new" element={<CreateEventPage />} />
+          <Route path="organiser/events/:id/edit" element={<EditEventPage />} />
         </Route>
         <Route
           path="system"

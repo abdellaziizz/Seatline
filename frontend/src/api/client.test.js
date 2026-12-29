@@ -56,6 +56,18 @@ describe("toApiError (parsing the backend's error body)", () => {
     expect(err.message).toMatch(/not reachable/i);
   });
 
+  it("a 500 never shows the raw server text (dev sends the database's)", () => {
+    const err = toApiError(500, {
+      status: "error",
+      code: "23001",
+      message:
+        'update or delete on table "events" violates RESTRICT setting of foreign key constraint',
+    });
+    expect(err.message).toBe(
+      "Something went wrong on our side. Please try again.",
+    );
+  });
+
   it("a Redis 503 without a code keeps the server message", () => {
     const err = toApiError(503, {
       status: "error",
