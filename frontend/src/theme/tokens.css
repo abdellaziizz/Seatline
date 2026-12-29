@@ -1,0 +1,84 @@
+/* Color tokens as "R G B" so Tailwind can add opacity: rgb(var(--x) / <alpha>).
+   Light = the Stitch palette. Dark = tested on the Stitch screens; every text
+   pair is at least 4.5:1. */
+:root {
+  color-scheme: light;
+  --primary: 15 118 110; /* #0F766E */
+  --on-primary: 255 255 255; /* #FFFFFF */
+  --primary-hover: 0 80 74; /* #00504A */
+  --primary-container: 232 243 240; /* #E8F3F0 */
+  --on-primary-container: 0 55 51; /* #003733 */
+  --surface: 248 247 244; /* #F8F7F4 */
+  --on-surface: 28 27 26; /* #1C1B1A */
+  --surface-card: 255 255 255; /* #FFFFFF */
+  --on-surface-card: 28 27 26; /* #1C1B1A */
+  --surface-muted: 244 240 238; /* #F4F0EE */
+  --on-surface-variant: 96 94 92; /* #605E5C */
+  --outline: 121 118 117; /* #797675 */
+  --outline-variant: 228 225 218; /* #E4E1DA */
+  --seat-held: 245 158 11; /* #F59E0B */
+  --on-seat-held: 42 23 0; /* #2A1700 */
+  --seat-held-container: 255 238 222; /* #FFEEDE */
+  --on-seat-held-container: 71 42 0; /* #472A00 */
+  --seat-sold: 168 162 158; /* #A8A29E */
+  --on-seat-sold: 28 27 26; /* #1C1B1A */
+  --seat-sold-container: 244 240 238; /* #F4F0EE */
+  --on-seat-sold-container: 72 70 69; /* #484645 */
+  --error: 186 26 26; /* #BA1A1A */
+  --on-error: 255 255 255; /* #FFFFFF */
+  --error-container: 255 237 234; /* #FFEDEA */
+  --on-error-container: 65 0 2; /* #410002 */
+  --success: 15 118 110; /* #0F766E */
+  --on-success: 255 255 255; /* #FFFFFF */
+}
+
+.dark {
+  color-scheme: dark;
+  --primary: 45 184 168; /* #2DB8A8 */
+  --on-primary: 0 33 29; /* #00211D */
+  --primary-hover: 95 211 197; /* #5FD3C5 */
+  --primary-container: 20 64 59; /* #14403B */
+  --on-primary-container: 184 239 230; /* #B8EFE6 */
+  --surface: 20 19 18; /* #141312 */
+  --on-surface: 241 239 235; /* #F1EFEB */
+  --surface-card: 30 29 27; /* #1E1D1B */
+  --on-surface-card: 241 239 235; /* #F1EFEB */
+  --surface-muted: 42 40 38; /* #2A2826 */
+  --on-surface-variant: 184 179 173; /* #B8B3AD */
+  --outline: 143 138 133; /* #8F8A85 */
+  --outline-variant: 59 56 53; /* #3B3835 */
+  --seat-held: 245 158 11; /* #F59E0B */
+  --on-seat-held: 42 23 0; /* #2A1700 */
+  --seat-held-container: 64 44 13; /* #402C0D */
+  --on-seat-held-container: 255 221 168; /* #FFDDA8 */
+  --seat-sold: 74 70 67; /* #4A4643 */
+  --on-seat-sold: 214 209 203; /* #D6D1CB */
+  --seat-sold-container: 42 40 38; /* #2A2826 */
+  --on-seat-sold-container: 198 192 186; /* #C6C0BA */
+  --error: 255 143 133; /* #FF8F85 */
+  --on-error: 65 0 2; /* #410002 */
+  --error-container: 74 23 20; /* #4A1714 */
+  --on-error-container: 255 218 212; /* #FFDAD4 */
+  --success: 45 184 168; /* #2DB8A8 */
+  --on-success: 0 33 29; /* #00211D */
+}
+
+/* Theme switch fade: only while switching (the class is added for ~200 ms), so
+   page load never animates and other transitions are untouched. */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition-property:
+    background-color, border-color, color, fill, stroke !important;
+  transition-duration: 120ms !important;
+  transition-timing-function: ease-out !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-transition,
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,32 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/spline-sans-mono/500.css";
+@import "@fontsource/spline-sans-mono/600.css";
+@import "material-symbols/outlined.css";
+@import "./theme/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* same as the Stitch screens: icons never shift text while loading */
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    overflow: hidden;
+    vertical-align: middle;
+    user-select: none;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  /* numbers that must line up: prices, timers, ids */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
