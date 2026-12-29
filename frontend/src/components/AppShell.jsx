@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import Logo from "./Logo.jsx";
 import Icon from "./Icon.jsx";
 import { ButtonLink } from "./Button.jsx";
@@ -8,7 +8,7 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 
 const NAV_LINK =
   "rounded px-3.5 py-2 font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
-const navClass = ({ isActive }) =>
+const navClass = (isActive) =>
   `${NAV_LINK} ${
     isActive
       ? "bg-primary-container text-on-primary-container"
@@ -26,11 +26,30 @@ const initials = (name = "") =>
 function useNavItems() {
   const { isOrganiser } = useAuth();
   return [
-    { to: "/", label: "Events", end: true },
-    { to: "/orders", label: "My Orders" },
-    ...(isOrganiser ? [{ to: "/organiser", label: "Organizer" }] : []),
-    { to: "/system", label: "System" },
+    // The buying flow (event, seats, checkout) belongs to "Events".
+    { to: "/", label: "Events", match: /^\/($|events(\/|$)|checkout(\/|$))/ },
+    { to: "/orders", label: "My Orders", match: /^\/orders(\/|$)/ },
+    ...(isOrganiser
+      ? [{ to: "/organiser", label: "Organizer", match: /^\/organiser(\/|$)/ }]
+      : []),
+    { to: "/system", label: "System", match: /^\/system(\/|$)/ },
   ];
+}
+
+// A nav link that is "current" for its whole section of the site.
+function SectionLink({ item, onClick }) {
+  const { pathname } = useLocation();
+  const active = item.match.test(pathname);
+  return (
+    <Link
+      to={item.to}
+      aria-current={active ? "page" : undefined}
+      className={navClass(active)}
+      onClick={onClick}
+    >
+      {item.label}
+    </Link>
+  );
 }
 
 // Close a popup on Escape or a click outside it.
@@ -142,15 +161,7 @@ function MobileMenu({ items }) {
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {items.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={navClass}
-                onClick={close}
-              >
-                {item.label}
-              </NavLink>
+              <SectionLink key={item.to} item={item} onClick={close} />
             ))}
           </nav>
           <div className="mt-3 border-t border-outline-variant pt-3">
@@ -217,14 +228,7 @@ export default function AppShell() {
               className="hidden items-center gap-1 md:flex"
             >
               {items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={navClass}
-                >
-                  {item.label}
-                </NavLink>
+                <SectionLink key={item.to} item={item} />
               ))}
             </nav>
           </div>

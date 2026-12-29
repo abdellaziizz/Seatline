@@ -11,6 +11,7 @@ import { useNavigate } from "react-router";
 import { fetchMe } from "../api/auth.js";
 import { setSessionExpiredHandler } from "../api/client.js";
 import { clearToken, getToken, setToken } from "./session.js";
+import { clearAllHolds } from "../lib/holdStorage.js";
 import { useToast } from "../components/Toast.jsx";
 
 const AuthContext = createContext(null);
@@ -42,6 +43,7 @@ export function AuthProvider({ children }) {
 
   const signOut = useCallback(() => {
     clearToken();
+    clearAllHolds(); // the next person in this tab must not see my holds
     setHasToken(false);
     queryClient.clear(); // nobody else's orders stay in memory
   }, [queryClient]);

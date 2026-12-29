@@ -4,6 +4,12 @@ import RequireAuth from "./auth/RequireAuth.jsx";
 import RequireOrganiser from "./auth/RequireOrganiser.jsx";
 import SignInPage from "./features/auth/SignInPage.jsx";
 import RegisterPage from "./features/auth/RegisterPage.jsx";
+import EventsPage from "./features/events/EventsPage.jsx";
+import EventDetailsPage from "./features/events/EventDetailsPage.jsx";
+import SeatSelectionPage from "./features/seats/SeatSelectionPage.jsx";
+import CheckoutPage from "./features/checkout/CheckoutPage.jsx";
+import ProcessingPage from "./features/orders/ProcessingPage.jsx";
+import OrderPage from "./features/orders/OrderPage.jsx";
 import ComingSoon from "./features/placeholder/ComingSoon.jsx";
 import NotFoundPage from "./features/placeholder/NotFoundPage.jsx";
 
@@ -11,10 +17,16 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<ComingSoon title="Live events" phase={3} />} />
+        <Route index element={<EventsPage />} />
+        <Route path="events/:id" element={<EventDetailsPage />} />
+        {/* Public: anyone can look; holding asks for sign in first. */}
+        <Route path="events/:id/seats" element={<SeatSelectionPage />} />
         <Route path="login" element={<SignInPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route element={<RequireAuth />}>
+          <Route path="checkout/:holdId" element={<CheckoutPage />} />
+          <Route path="orders/:id/processing" element={<ProcessingPage />} />
+          <Route path="orders/:id" element={<OrderPage />} />
           <Route
             path="orders"
             element={<ComingSoon title="My orders" phase={4} />}

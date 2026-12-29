@@ -40,3 +40,6 @@ if (
     this.open = false;
   };
 }
+
+// jsdom has no scrolling.
+window.scrollTo = () => {};
