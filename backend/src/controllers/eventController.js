@@ -1,25 +1,29 @@
-import { listEvents } from "../service/eventService.js";
-import * as eventRepo from "../repositories/eventRepository.js";
+import * as eventService from "../service/eventService.js";
 import AppError from "../utils/appError.js";
+
+// X-Cache: HIT | MISS -> easy to see the cache working (curl -i, tests).
+const setCacheHeader = (res, hit) => res.set("X-Cache", hit ? "HIT" : "MISS");
 
 const getEvents = async (req, res) => {
   // Express 5: req.query is read-only, so validate() puts the parsed
   // (coerced + defaulted) values in req.validated.query instead.
   const { page, limit } = req.validated.query;
-  const result = await listEvents(page, limit);
-  return res.status(200).json({ status: "success", data: result });
+  const { value, hit } = await eventService.listEvents(page, limit);
+  setCacheHeader(res, hit);
+  return res.status(200).json({ status: "success", data: value });
 };
 
 const getEventById = async (req, res, next) => {
-  const event = await eventRepo.findEventsById(req.params.id);
+  const { value: event, hit } = await eventService.getEvent(req.params.id);
   if (!event) return next(new AppError("Event not found", 404, "NOT_FOUND"));
+  setCacheHeader(res, hit);
   return res.status(200).json({ status: "success", data: event });
 };
 
 const postEvent = async (req, res) => {
   // organiserId comes from the verified token (req.user), never from the body.
   // If the insert fails it throws, and the error handler deals with it.
-  const event = await eventRepo.createEvent({
+  const event = await eventService.createEvent({
     ...req.validated.body,
     organiserId: req.user.id,
   });
@@ -27,7 +31,7 @@ const postEvent = async (req, res) => {
 };
 
 const updateEvent = async (req, res, next) => {
-  const event = await eventRepo.updateEvent(
+  const event = await eventService.updateEvent(
     req.params.id,
     req.user.id,
     req.validated.body,
@@ -38,7 +42,7 @@ const updateEvent = async (req, res, next) => {
 };
 
 const deleteEvent = async (req, res, next) => {
-  const deleted = await eventRepo.deleteEvent(req.params.id, req.user.id);
+  const deleted = await eventService.deleteEvent(req.params.id, req.user.id);
   if (!deleted) {
     return next(new AppError("Event not found", 404, "NOT_FOUND"));
   }

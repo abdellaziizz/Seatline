@@ -1,6 +1,6 @@
 import express from "express";
 import { getPool } from "../src/config/db.js";
-import redisClient from "../src/config/redis.js";
+import * as Redis from "../src/config/redis.js";
 import { httpLogger } from "./log.js";
 import errorHandler from "./controllers/errorHandler.js";
 import AppError from "./utils/appError.js";
@@ -27,7 +27,7 @@ app.get("/health", async (_req, res) => {
   const [postgres, redis] = await Promise.allSettled([
     getPool().query("SELECT 1"),
 
-    redisClient.ping(),
+    Redis.getRedis().ping(),
   ]);
   const dbHealth = postgres.status === "fulfilled";
   const redisHealth = redis.status === "fulfilled" && redis.value === "PONG";
