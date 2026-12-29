@@ -165,8 +165,10 @@ describe("what is NEVER cached", () => {
     const seats = await api().get(`/api/events/${eventId}/seats`);
     const seat1 = JSON.stringify(seats.body).includes('"held"');
     expect(seat1).toBe(true);
+    // The only thing in Redis may be the /holds rate-limit counter (Day 10):
+    // no seat data is ever stored there.
     const keys = await getRedis().keys("*");
-    expect(keys.some((k) => k.includes("seat"))).toBe(false);
+    expect(keys.every((k) => k.startsWith("seatline:v1:rl:"))).toBe(true);
   });
 });
 

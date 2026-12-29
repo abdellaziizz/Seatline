@@ -133,3 +133,53 @@ Day 8 will replace 5A/5B with an asynchronous provider + webhook.
     worst case is one extra DB query. For seats it would be a double sale, so seats are guarded by
     Postgres (atomic conditional UPDATE + UNIQUE(event_id, seat_id)).
     Tested: 50 parallel loads (one process) and 20 parallel loads (lock only) -> loader runs once.
+
+--- Day 10: Lua sliding-window rate limiter ---
+
+26. Algorithm: sliding window LOG in a Redis sorted set (backend/src/lua/slidingWindow.lua).
+    One ZSET per client, each allowed request is a member scored by its time (ms). Per request:
+    ZREMRANGEBYSCORE (drop entries older than the window) -> ZCARD (count) -> ZADD (if under the
+    limit) -> PEXPIRE (an idle client's key disappears by itself).
+    It runs as ONE Lua script, so it is atomic: nothing can run between "count" and "add".
+    Without that, 50 parallel requests could all read "9 < 10" and all get in
+    (tested: 50 parallel requests, limit 10 -> exactly 10 pass).
+    The time comes from Redis (TIME), not from Node, so every API instance agrees on "now".
+    Rejected requests are NOT recorded: a client that keeps hammering is limited, not locked out.
+    The script is sent once with SCRIPT LOAD and then called with EVALSHA (only the 40-char SHA per
+    request). If Redis lost it (restart, SCRIPT FLUSH) the call fails with NOSCRIPT -> load + retry.
+
+27. Redis down on /holds -> FAIL OPEN (requests pass, a warning is logged).
+    Why: the limiter protects the database from floods; it is NOT what keeps seats correct.
+    Overselling is impossible either way (atomic conditional UPDATE + UNIQUE(event_id, seat_id)).
+    Failing closed would turn a disposable component's outage into "nobody can buy tickets"
+    during a flash sale. The cost of failing open: no flood protection until Redis is back.
+    The middleware supports failMode "closed" (503) for endpoints where abuse is worse than
+    downtime, e.g. a future login brute-force limiter.
+    Tested by really stopping the Redis container: a hold still returns 201.
+
+28. Limit: HOLD_RATE_LIMIT (10) per HOLD_RATE_WINDOW_SECONDS (60) per client, ONE budget shared by
+    POST /events/:id/holds and DELETE /holds/:id. Over the limit: 429 + Retry-After (seconds until
+    the oldest request leaves the window), plus RateLimit-Limit / RateLimit-Remaining headers.
+
+29. Key: a VALID JWT -> user id; otherwise the IP. The token is verified (signature, HS256) in the
+    limiter itself, without a DB lookup: a forged token falls back to the IP, so it cannot get a
+    fresh budget or spend someone else's. The limiter runs BEFORE auth, so anonymous floods are
+    rejected before each costs a JWT verify + DB lookup.
+    Behind a reverse proxy (Caddy, later), set app.set("trust proxy", ...) or every client looks
+    like the proxy's IP and shares one budget.
+
+30. Sliding window vs token bucket (challenge 5).
+    - Fixed window (count per minute, reset at :00): simple, but allows 2x the limit at the edge
+      (10 at 0:59 + 10 at 1:00).
+    - Sliding window LOG (ours): exact "at most N in any window", no edge burst. Memory is O(N)
+      per client (one entry per request): fine for small N like 10.
+    - Sliding window COUNTER: approximates the log with two fixed-window counters weighted by
+      overlap; O(1) memory, slightly inexact.
+    - Token bucket: a bucket of `capacity` tokens refilled at `rate`/s; each request takes one.
+      Allows short bursts up to capacity while enforcing an average rate; O(1) memory (tokens +
+      last refill time). Better when bursts are fine but the long-run rate matters (APIs, quotas).
+    For holds we want a hard "no more than N per window per user" during a flash sale, with small N,
+    so the exact sliding log is the clearest choice.
+
+31. Tests never touch the developer's local Redis: vitest.setup.js points REDIS_HOST at a host that
+    does not exist (like DB_HOST). Test files that need Redis inject a Testcontainers client.

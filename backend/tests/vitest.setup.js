@@ -19,5 +19,8 @@ process.env.DB_PASSWORD = "not-used";
 process.env.DB_NAME = "not-used";
 process.env.WEBHOOK_SECRET ??=
   "seatline-test-seatline-test-seatline-test-seatline-test-seatline";
-process.env.REDIS_HOST ??= "127.0.0.1";
-process.env.REDIS_PORT ??= "6379";
+// Same idea for Redis: tests that need it inject a Testcontainers client
+// (setup/redis.js). Everything else talks to a host that does not exist, so
+// the cache and the rate limiter FAIL OPEN instead of touching the local Redis.
+process.env.REDIS_HOST = "redis-not-injected.invalid";
+process.env.REDIS_PORT = "6379";

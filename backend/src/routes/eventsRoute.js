@@ -17,6 +17,7 @@ import {
 import { postHold } from "../controllers/holdController.js";
 import { createHoldSchema } from "../schemas/holdSchema.js";
 import authController from "../controllers/authController.js";
+import { holdsRateLimit } from "../middlewares/rateLimit.js";
 const router = express.Router();
 
 const organiserOnly = [
@@ -44,8 +45,11 @@ router.delete(
   deleteEvent,
 );
 // any logged-in user (NOT authController.login: that is the login handler)
+// holdsRateLimit runs BEFORE protect: anonymous floods are limited by IP
+// before they cost a JWT verify + DB lookup each.
 router.post(
   "/:id/holds",
+  holdsRateLimit,
   authController.protect,
   validate(createHoldSchema),
   postHold,

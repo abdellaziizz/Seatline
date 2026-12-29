@@ -24,6 +24,9 @@ const envschema = z.object({
   // Event cache (Day 9): TTL = base + random(0..jitter) seconds
   EVENT_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
   CACHE_JITTER_SECONDS: z.coerce.number().int().min(0).default(15),
+  // Rate limit for /holds (Day 10): HOLD_RATE_LIMIT requests per window
+  HOLD_RATE_LIMIT: z.coerce.number().int().positive().default(10),
+  HOLD_RATE_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
   SWEEP_INTERVAL_MS: z.coerce.number().int().positive().default(30000),
   // PostgreSQL
   DB_HOST: z.string().min(1),
@@ -60,6 +63,12 @@ export default {
   paymentWindowSeconds: parsedEnv.data.PAYMENT_WINDOW_SECONDS,
   appUrl: parsedEnv.data.APP_URL,
   sweepIntervalMs: parsedEnv.data.SWEEP_INTERVAL_MS,
+  rateLimit: {
+    holds: {
+      limit: parsedEnv.data.HOLD_RATE_LIMIT,
+      windowSeconds: parsedEnv.data.HOLD_RATE_WINDOW_SECONDS,
+    },
+  },
   cache: {
     eventTtlSeconds: parsedEnv.data.EVENT_CACHE_TTL_SECONDS,
     jitterSeconds: parsedEnv.data.CACHE_JITTER_SECONDS,
