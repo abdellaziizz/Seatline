@@ -21,11 +21,15 @@ LIMIT $1 OFFSET $2`,
   );
   return result.rows;
 };
+// PUBLIC lookup (GET /events/:id and the seat map): only PUBLISHED events.
+// Drafts and cancelled events -> undefined -> 404, so an organiser's
+// unpublished event is never visible (or cached) for everyone.
 const findEventsById = async (id) => {
   const result = await getPool().query(
     `SELECT *
 FROM events
-WHERE id = $1`,
+WHERE id = $1
+  AND status = 'published'`,
     [id],
   );
   return result.rows[0];

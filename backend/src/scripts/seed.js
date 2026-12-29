@@ -101,7 +101,12 @@ async function seed() {
           $1, $2, $3, $4, $5, 'EGP',
           'published', $6, NOW()
         )
-        ON CONFLICT (id) DO NOTHING
+        -- Re-running the seed refreshes the dates, so the demo event is
+        -- always on sale (DO NOTHING kept the old, already-started date).
+        ON CONFLICT (id) DO UPDATE
+          SET starts_at  = EXCLUDED.starts_at,
+              on_sale_at = EXCLUDED.on_sale_at,
+              status     = 'published'
       `,
       [
         EVENT_ID,
