@@ -11,6 +11,7 @@ import eventRouter from "./routes/eventsRoute.js";
 import holdRouter from "./routes/holdRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
 import webhookRouter from "./routes/webhookRoute.js";
+import systemRouter from "./routes/systemRoute.js";
 import { metricsMiddleware, metricsHandler } from "./metrics/metrics.js";
 const app = express();
 
@@ -47,6 +48,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/events", eventRouter);
 app.use("/api/holds", holdRouter);
 app.use("/api/orders", orderRouter);
+app.use("/api/system", systemRouter);
 
 app.all("/*splat", (req, res, next) => {
   next(

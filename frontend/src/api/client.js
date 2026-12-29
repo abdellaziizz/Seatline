@@ -73,9 +73,11 @@ export const toApiError = (status, json, headers) => {
 };
 
 // Returns { data, body, status, headers }. Most callers only need `data`.
+// `allowStatus`: non-2xx statuses that are an ANSWER, not an error (/health
+// sends 503 with the same body, saying which service is down).
 export async function request(
   path,
-  { method = "GET", body, headers = {}, signal } = {},
+  { method = "GET", body, headers = {}, signal, allowStatus = [] } = {},
 ) {
   const finalHeaders = { Accept: "application/json", ...headers };
   const token = getToken();
@@ -119,7 +121,7 @@ export async function request(
     json = null; // e.g. an HTML error page from a proxy
   }
 
-  if (!response.ok) {
+  if (!response.ok && !allowStatus.includes(response.status)) {
     const error = toApiError(response.status, json, response.headers);
     if (response.status === 401 && SESSION_CODES.has(error.code)) {
       onSessionExpired?.(error, { path });

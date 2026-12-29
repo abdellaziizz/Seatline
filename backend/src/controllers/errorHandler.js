@@ -16,7 +16,8 @@ const fromPostgres = (err) => {
         422,
         "CONSTRAINT_VIOLATION",
       );
-    case "23503":
+    case "23503": // foreign_key_violation
+    case "23001": // restrict_violation, e.g. deleting an event that has orders (ON DELETE RESTRICT)
       return new AppError("Related resource not found", 422, "BAD_REFERENCE");
     case "40P01":
     case "40001":

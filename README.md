@@ -38,6 +38,9 @@ Every cached response carries `X-Cache: HIT | MISS`. Rate-limited responses carr
 - `GET /metrics`: Prometheus metrics (request latency histogram by route pattern, holds succeeded /
   conflicted, sweeper releases, rate-limit rejections, cache hit / miss, process stats). Set
   `METRICS_TOKEN` to require `Authorization: Bearer <token>`.
+- `GET /api/system/summary`: a few safe totals for the public system dashboard (requests, p95,
+  5xx rate, cache hit rate, holds, rate-limited, active holds). Public and never cached; it never
+  exposes `/metrics` or its token. See decision 46.
 - Seat-map query plan before / after tuning: [docs/explain.md](docs/explain.md). Reproduce it with
   `npm run bench:explain` (needs Docker).
 

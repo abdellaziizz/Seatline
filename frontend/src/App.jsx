@@ -16,7 +16,9 @@ import {
   CreateEventPage,
   EditEventPage,
 } from "./features/organiser/EventFormPage.jsx";
-import ComingSoon from "./features/placeholder/ComingSoon.jsx";
+import SystemDashboardPage from "./features/system/SystemDashboardPage.jsx";
+import ConcurrencyDemoPage from "./features/system/ConcurrencyDemoPage.jsx";
+import HowItWorksPage from "./features/system/HowItWorksPage.jsx";
 import NotFoundPage from "./features/placeholder/NotFoundPage.jsx";
 
 export default function App() {
@@ -40,10 +42,9 @@ export default function App() {
           <Route path="organiser/events/new" element={<CreateEventPage />} />
           <Route path="organiser/events/:id/edit" element={<EditEventPage />} />
         </Route>
-        <Route
-          path="system"
-          element={<ComingSoon title="System" phase={5} />}
-        />
+        <Route path="system" element={<SystemDashboardPage />} />
+        <Route path="system/demo" element={<ConcurrencyDemoPage />} />
+        <Route path="system/how-it-works" element={<HowItWorksPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

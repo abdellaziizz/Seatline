@@ -278,3 +278,27 @@ Day 8 will replace 5A/5B with an asynchronous provider + webhook.
 
 44. `npm run dev` (nodemon) and `npm start`. nodemon watches `backend/src` and `.env` only, and
     ignores `frontend/`, `docs/` and the test, load and bench folders.
+
+45. Deleting an event that has orders returns 422 `BAD_REFERENCE`, as intended. Before this fix
+    it returned 500. `orders.event_id` is `ON DELETE RESTRICT`, and Postgres reports a RESTRICT
+    violation as SQLSTATE `23001` (restrict_violation), not `23503` (foreign_key_violation, which
+    is what NO ACTION gives). The error handler only mapped 23503. Both now map to 422
+    `BAD_REFERENCE`. The organiser should cancel the event instead: orders and tickets are kept.
+
+## Phase 5: system dashboard
+
+46. `GET /api/system/summary` (public, never cached: `Cache-Control: no-store`) gives the
+    dashboard a few SAFE totals, read from the prom-client registry of this process: request
+    count, 5xx count and rate, p95 latency, cache hits / misses / hit rate, holds succeeded /
+    conflicted, rate-limited count, plus the active hold count (one COUNT on the partial index
+    `holds_active_expires_idx`, with lazy expiry: an expired hold is not active).
+    - `/metrics` and `METRICS_TOKEN` are never exposed to the browser. The summary has no label
+      values (routes, methods), no process data and no ids: only sums.
+    - p95 is estimated like Prometheus' `histogram_quantile`: linear interpolation inside the
+      bucket that holds the rank. The summary also returns the cumulative bucket counts, so the
+      dashboard can estimate p95 between two of its own samples (deltas). Otherwise the chart
+      would only show the p95 since the API started.
+    - The totals leave out `/api/system/summary` and `/health`. An open dashboard polls both
+      every 5 s and would otherwise measure itself. `/metrics` was never timed (decision 36).
+    - The totals are per process and start at 0 when the API restarts. With several API
+      processes each would report its own; Prometheus (`/metrics`) stays the real monitoring.

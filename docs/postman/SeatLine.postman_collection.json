@@ -45,6 +45,45 @@
           ]
         },
         {
+          "name": "System summary (public dashboard)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/system/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "system",
+                "summary"
+              ]
+            },
+            "description": "Safe totals for the public system dashboard (decision 46): requests, p95, 5xx rate, cache hit rate, holds, rate-limited, active holds. Never cached. Not the /metrics text.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200, no-store, safe totals only\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d).to.have.all.keys(\"requests\", \"latency\", \"cache\", \"holds\", \"rateLimited\");",
+                  "  pm.expect(d.holds.active).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Metrics (Prometheus)",
           "request": {
             "method": "GET",

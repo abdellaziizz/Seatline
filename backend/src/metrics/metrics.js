@@ -7,13 +7,19 @@ export const register = new client.Registry();
 // process CPU, memory, event-loop lag, GC... (prefixed)
 client.collectDefaultMetrics({ register, prefix: "seatline_" });
 
+// Upper bounds (seconds) of the latency histogram. GET /api/system/summary
+// estimates p95 from the same buckets.
+export const LATENCY_BUCKETS = [
+  0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5,
+];
+
 export const httpRequestDuration = new client.Histogram({
   name: "seatline_http_request_duration_seconds",
   help: "HTTP request duration in seconds",
   // route = the matched PATTERN (/api/events/:id), never the raw URL:
   // one label value per id would explode the number of time series.
   labelNames: ["method", "route", "status_code"],
-  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
+  buckets: LATENCY_BUCKETS,
   registers: [register],
 });
 

@@ -195,3 +195,32 @@ describe("GET /api/events/mine/:id", () => {
     expect(badId.status).toBe(400);
   });
 });
+
+describe("DELETE /api/events/:id", () => {
+  it("an event with orders: 422 BAD_REFERENCE (orders are ON DELETE RESTRICT, pg 23001), and nothing is deleted", async () => {
+    const id = await createEvent("Has orders");
+    await setStatus(id, "published");
+    const buyer = await createCustomer(pool);
+    const holdId = await holdSeatsViaApi(buyer.token, id, [1]);
+    const checkout = await checkoutViaApi(buyer.token, {
+      holdId,
+      key: "organiser-delete-01",
+    });
+    expect(checkout.status).toBe(202);
+
+    const res = await asOrganiser(api().delete(`/api/events/${id}`));
+
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe("BAD_REFERENCE");
+    const { rows } = await pool.query(`SELECT 1 FROM events WHERE id = $1`, [
+      id,
+    ]);
+    expect(rows).toHaveLength(1);
+  });
+
+  it("an event without orders: 204", async () => {
+    const id = await createEvent("No orders");
+    const res = await asOrganiser(api().delete(`/api/events/${id}`));
+    expect(res.status).toBe(204);
+  });
+});

@@ -1,6 +1,6 @@
 # Testing the API with Postman
 
-The collection [SeatLine.postman_collection.json](SeatLine.postman_collection.json) has 28
+The collection [SeatLine.postman_collection.json](SeatLine.postman_collection.json) has 29
 requests, each with a test. It saves tokens, seat ids, hold ids and order ids into variables by
 itself, so you only press **Send** (or **Run**).
 
@@ -41,7 +41,7 @@ Or open the requests one by one, in order:
 
 | # | request | expected |
 |---|---|---|
-| 0 | `GET /health`, `GET /metrics` | 200, Prometheus text |
+| 0 | `GET /health`, `GET /api/system/summary`, `GET /metrics` | 200, safe totals (`Cache-Control: no-store`), Prometheus text |
 | 1 | Register buyer → Login buyer → Me | 201 → 200, token saved → 200 with `display_name` |
 | 2 | List events (send twice) | 200, `X-Cache: MISS` then `HIT` |
 | 2 | Seat map | 200, two free seats saved |
@@ -70,6 +70,10 @@ A new account is always a `customer`. To make an organiser:
    ```
 3. Run folder 6: login → create event (`draft`) → My events / My event (live counts, sections)
    → the public gets 404 → publish → the public gets 200.
+
+`DELETE /api/events/:id` returns 204 for an event without orders. If the event has orders it
+returns **422 `BAD_REFERENCE`**, and the event and its orders stay. Cancel it instead
+(`PATCH` with `{ "status": "cancelled" }`).
 
 ## 5. See the rate limiter (429)
 
