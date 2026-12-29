@@ -4,6 +4,7 @@
 import { withTransaction } from "../config/db.js";
 import sweeperRepository from "../repositories/sweeperRepository.js";
 import { logger } from "../log.js";
+import { sweeperReleasedTotal, sweeperRunsTotal } from "../metrics/metrics.js";
 
 let sweeperInterval = null;
 
@@ -32,6 +33,9 @@ const sweepExpiredHolds = async (batchSize = 100) => {
       seats: seatIds.length,
     };
   });
+  sweeperReleasedTotal.inc({ kind: "holds" }, result.holds);
+  sweeperReleasedTotal.inc({ kind: "seats" }, result.seats);
+  sweeperReleasedTotal.inc({ kind: "orders" }, result.orders);
   if (result.holds > 0) logger.info(result, "hold sweeper: expired holds");
   return result;
 };
@@ -41,7 +45,9 @@ const startSweeper = (ms) => {
   sweeperInterval = setInterval(async () => {
     try {
       await sweepExpiredHolds();
+      sweeperRunsTotal.inc({ outcome: "ok" });
     } catch (err) {
+      sweeperRunsTotal.inc({ outcome: "error" });
       logger.error({ err }, "hold sweeper failed");
     }
   }, ms);

@@ -11,9 +11,12 @@ import eventRouter from "./routes/eventsRoute.js";
 import holdRouter from "./routes/holdRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
 import webhookRouter from "./routes/webhookRoute.js";
+import { metricsMiddleware, metricsHandler } from "./metrics/metrics.js";
 const app = express();
 
 app.use(httpLogger);
+app.use(metricsMiddleware);
+app.get("/metrics", metricsHandler);
 app.use(
   "/api/webhooks",
   express.raw({ type: "application/json" }),

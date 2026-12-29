@@ -1,13 +1,14 @@
 import { withTransaction } from "../config/db.js";
 import AppError from "../utils/appError.js";
 import * as holdRepo from "../repositories/holdRepository.js";
+import { holdsTotal } from "../metrics/metrics.js";
 
 const createHold = async (eventId, userId, seatIds) => {
   // Sorted -> concurrent requests lock overlapping seats in the same order
   // (reduces deadlock risk).
   const sortedIds = [...seatIds].sort((a, b) => a - b);
 
-  return withTransaction(async (client) => {
+  const result = await withTransaction(async (client) => {
     const event = await holdRepo.findEventForHold(client, eventId);
     if (!event) throw new AppError("Event not found", 404, "NOT_FOUND");
     if (!event.on_sale) {
@@ -32,6 +33,7 @@ const createHold = async (eventId, userId, seatIds) => {
         "SEATS_UNAVAILABLE",
       );
       err.details = { unavailableSeatIds: unavailable };
+      holdsTotal.inc({ result: "conflicted" });
       throw err;
     }
 
@@ -42,6 +44,9 @@ const createHold = async (eventId, userId, seatIds) => {
       expiresAt: hold.expires_at,
     };
   });
+  // Counted after COMMIT: a hold is only "succeeded" once it is durable.
+  holdsTotal.inc({ result: "succeeded" });
+  return result;
 };
 
 const releaseHold = async (holdId, userId) => {

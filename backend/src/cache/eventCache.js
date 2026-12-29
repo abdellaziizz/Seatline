@@ -12,6 +12,12 @@ import {
   delKeys,
   ttlWithJitter,
 } from "./cache.js";
+import { cacheRequestsTotal } from "../metrics/metrics.js";
+
+const count = (cache) => (result) => {
+  cacheRequestsTotal.inc({ cache, result: result.hit ? "hit" : "miss" });
+  return result;
+};
 
 // v1 = key FORMAT version: change it when the cached shape changes, so a
 // deploy never reads data written by the old code.
@@ -26,13 +32,17 @@ const ttl = () =>
 
 // Detail: { value, hit }
 export const cachedEvent = (id, loader) =>
-  getOrLoad(eventKey(id), ttl(), loader);
+  getOrLoad(eventKey(id), ttl(), loader).then(count("event"));
 
 // List: the key contains the list version, so one INCR invalidates every page.
 export const cachedEventList = async (page, limit, loader) => {
   const version = await getVersion(LIST_VERSION_KEY);
-  if (version === null) return { value: await loader(), hit: false }; // Redis down
-  return getOrLoad(listKey(version, page, limit), ttl(), loader);
+  if (version === null) {
+    return count("event_list")({ value: await loader(), hit: false }); // Redis down
+  }
+  return getOrLoad(listKey(version, page, limit), ttl(), loader).then(
+    count("event_list"),
+  );
 };
 
 // Call AFTER the database write succeeded (decision 23). Never throws.

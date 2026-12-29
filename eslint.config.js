@@ -55,4 +55,15 @@ export default [
       "no-redeclare": "error",
     },
   },
+
+  // k6 scripts run inside k6 (Go), not Node: k6/* modules and k6 globals.
+  {
+    files: ["**/*.k6.js"],
+    languageOptions: {
+      globals: { __ENV: "readonly", __VU: "readonly", open: "readonly" },
+    },
+    rules: {
+      "import/no-unresolved": ["error", { ignore: ["^k6"] }],
+    },
+  },
 ];

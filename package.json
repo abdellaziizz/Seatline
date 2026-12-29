@@ -11,7 +11,9 @@
     "test:run": "vitest run",
     "test:integration": "vitest run backend/tests/integration",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "bench:explain": "node ./backend/bench/explainSeatMap.js",
+    "load:test": "node ./backend/load/runFlashSale.js"
   },
   "dependencies": {
     "argon2": "^0.45.2",

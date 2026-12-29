@@ -183,3 +183,59 @@ Day 8 will replace 5A/5B with an asynchronous provider + webhook.
 
 31. Tests never touch the developer's local Redis: vitest.setup.js points REDIS_HOST at a host that
     does not exist (like DB_HOST). Test files that need Redis inject a Testcontainers client.
+
+## Day 11: query plans and metrics
+
+32. Seat map: `random_page_cost = 1.1` for the database (migration 0002), not a query rewrite.
+    With the default 4 (spinning disks) the planner sorted 5,000 rows by text in `en_US.utf8`
+    instead of reading them in order from `event_seats_position_key`. The locale-aware sort is far
+    more expensive than the cost model assumes. With 1.1 (SSD / cached) it picks the ordered index
+    scan: 5.1 -> 1.3 ms in the database, 11.6 -> 7.0 ms round trip. Rejected alternatives:
+    `enable_*` switches (they hit every query on the connection), `COLLATE "C"` (still sorts),
+    and `ORDER BY seat_id` (changes the API's order). Details: [explain.md](explain.md).
+    Applies to new connections: restart the API after migrating.
+
+33. Dropped `event_seats_held_until_idx`. The planner did use it, but only BitmapAnd-ed every held
+    seat with `hold_id_idx`, which already finds the exact rows. Without it the hold lookup is
+    0.164 -> 0.103 ms, and hold/release writes are ~10% cheaper. "An index has scans" is not
+    proof it helps: compare the plans with and without it.
+
+34. Seat updates are never HOT: a hold changes `hold_id`, which is indexed (and must be, for the
+    lookups above). The `fillfactor = 85` comment in 0001 is therefore wrong. 0001 is applied, so
+    it is not edited; the comment is corrected in explain.md instead.
+
+35. Metrics (prom-client, `GET /metrics`, all names prefixed `seatline_`):
+    - `http_request_duration_seconds` histogram, labels method / route / status_code. `route` is
+      the matched PATTERN (`/api/events/:id`), never the URL: one series per id would blow up
+      Prometheus. Unmatched URLs and the 404 catch-all share the single label `unmatched`. The
+      pattern is captured when Express assigns `req.route`, because by 'finish' Express has
+      already reset `req.baseUrl` on error paths.
+    - `holds_total{result=succeeded|conflicted}`: conflicts are the flash-sale signal. Succeeded
+      is counted after COMMIT, so a failed commit isn't counted.
+    - `sweeper_released_total{kind=holds|seats|orders}`, `sweeper_runs_total{outcome}`,
+      `rate_limited_total{limiter}`, `cache_requests_total{cache,result=hit|miss}`.
+    - Default process metrics (CPU, memory, event-loop lag, GC).
+    Label values are always from a small fixed set: no user ids, event ids or URLs.
+
+36. `/metrics` is protected by `METRICS_TOKEN` (Bearer) when it is set. Metrics reveal traffic and
+    internals. Without the variable (dev) it is open. In production, set the token, or keep the
+    endpoint off the public proxy entirely. It is mounted before the JSON/helmet stack and is not
+    itself timed or rate-limited.
+
+## Day 12: load test
+
+37. The load test runs the REAL app against throwaway containers, started by one command
+    (`npm run load:test`). It never runs against the dev database: it seeds thousands of users
+    and orders. Correctness is judged by querying Postgres after the run (sold seats, tickets,
+    duplicates, orders, holds), not by the k6 counters alone. The client's view and the database
+    must agree.
+    Bottleneck: during the burst the API's event loop is 100% busy, and changing the pg pool size
+    (10 / 20 / 50) moves the hold p95 by less than 10%. So the limit is the single Node.js process,
+    not Postgres. The fix is more processes (cluster / replicas), which is safe because no state
+    lives in process memory. Not done yet: one process already meets the target at 1,200 buyers.
+
+38. 409 and 429 count as SUCCESSFUL responses in k6 (`expectedStatuses`). In a flash sale "seat
+    taken" and "slow down" are correct answers, so `http_req_failed` stays a real failure signal
+    (5xx, timeouts). Correctness (exactly N sold, 0 duplicates) and the latency target
+    (hold p95 < 2 s) are reported separately: the 5,000-buyer run is correct but misses the
+    latency target.

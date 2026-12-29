@@ -1,7 +1,11 @@
 # SeatLine
 
 Concurrency-safe ticketing API: browse events, hold seats for five minutes, pay, receive tickets.
-Express 5 · PostgreSQL 18 · Redis 8 · Zod · Vitest + Testcontainers.
+Express 5 · PostgreSQL 18 · Redis 8 · Zod · Vitest + Testcontainers · k6.
+
+> **1,200 buyers hit "hold" in the same instant for 100 seats → exactly 100 sold, 0 duplicate
+> tickets** (hold p95 1.2 s). At 5,000 buyers: still exactly 100 sold.
+> [Load test results](docs/loadtest.md) · `npm run load:test`
 
 ## Run
 
@@ -11,7 +15,10 @@ cp .env.example .env          # fill in the values (REDIS_HOST=localhost outside
 npm run db:migrate
 npm run dev
 npm run test:run              # needs Docker (Testcontainers)
+npm run load:test             # k6 flash sale vs the real API (needs Docker + k6)
 ```
+
+Manual API testing: import the Postman collection, see [docs/postman/README.md](docs/postman/README.md).
 
 ## What Redis does and does not do
 
@@ -24,5 +31,13 @@ npm run test:run              # needs Docker (Testcontainers)
 | Fail open: if Redis is down the API still works, served from Postgres | Make the API slower when it is down (fails fast: no offline queue, 500 ms timeout) |
 
 Every cached response carries `X-Cache: HIT | MISS`. Rate-limited responses carry `RateLimit-Limit`, `RateLimit-Remaining` and, on 429, `Retry-After`.
+
+## Observability and performance
+
+- `GET /metrics`: Prometheus metrics (request latency histogram by route pattern, holds succeeded /
+  conflicted, sweeper releases, rate-limit rejections, cache hit / miss, process stats). Set
+  `METRICS_TOKEN` to require `Authorization: Bearer <token>`.
+- Seat-map query plan before / after tuning: [docs/explain.md](docs/explain.md). Reproduce it with
+  `npm run bench:explain` (needs Docker).
 
 Design decisions with the reasoning behind them: [docs/decisions.md](docs/decisions.md).

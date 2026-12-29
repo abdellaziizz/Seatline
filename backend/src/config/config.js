@@ -27,6 +27,8 @@ const envschema = z.object({
   // Rate limit for /holds (Day 10): HOLD_RATE_LIMIT requests per window
   HOLD_RATE_LIMIT: z.coerce.number().int().positive().default(10),
   HOLD_RATE_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
+  // Protects GET /metrics when set (Bearer token). Empty = open (dev).
+  METRICS_TOKEN: z.string().optional(),
   SWEEP_INTERVAL_MS: z.coerce.number().int().positive().default(30000),
   // PostgreSQL
   DB_HOST: z.string().min(1),
@@ -63,6 +65,7 @@ export default {
   paymentWindowSeconds: parsedEnv.data.PAYMENT_WINDOW_SECONDS,
   appUrl: parsedEnv.data.APP_URL,
   sweepIntervalMs: parsedEnv.data.SWEEP_INTERVAL_MS,
+  metricsToken: parsedEnv.data.METRICS_TOKEN || undefined,
   rateLimit: {
     holds: {
       limit: parsedEnv.data.HOLD_RATE_LIMIT,

@@ -17,6 +17,7 @@ import { getRedis } from "../config/redis.js";
 import config from "../config/config.js";
 import { logger } from "../log.js";
 import AppError from "../utils/appError.js";
+import { rateLimitedTotal } from "../metrics/metrics.js";
 
 const SCRIPT = fs.readFileSync(
   path.resolve(import.meta.dirname, "../lua/slidingWindow.lua"),
@@ -96,6 +97,7 @@ const rateLimit = ({
     res.set("RateLimit-Remaining", String(remaining));
     if (allowed === 1) return next();
 
+    rateLimitedTotal.inc({ limiter: name });
     const retryAfterSeconds = Math.max(1, Math.ceil(retryAfterMs / 1000));
     res.set("Retry-After", String(retryAfterSeconds));
     const err = new AppError(
