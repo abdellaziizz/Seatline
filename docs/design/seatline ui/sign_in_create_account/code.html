@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in or Create account — Seatline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504A',
+        'primary-container': '#E8F3F0',
+        'on-primary-container': '#003733',
+        'surface': '#F8F7F4',
+        'on-surface': '#1C1B1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1C1B1A',
+        'surface-muted': '#F4F0EE',
+        'on-surface-variant': '#605E5C',
+        'outline': '#797675',
+        'outline-variant': '#E4E1DA',
+        'seat-held': '#F59E0B',
+        'on-seat-held': '#2A1700',
+        'seat-held-container': '#FFEEDE',
+        'on-seat-held-container': '#472A00',
+        'seat-sold': '#A8A29E',
+        'on-seat-sold': '#1C1B1A',
+        'seat-sold-container': '#F4F0EE',
+        'on-seat-sold-container': '#484645',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'success': '#0F766E',
+        'on-success': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-center items-center px-4 py-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <main class="w-full max-w-md flex flex-col gap-6">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center gap-2 text-center">
+        <a href="../events/Events.html" class="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <svg width="32" height="32" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect width="28" height="28" rx="7" fill="#0F766E"></rect>
+            <rect x="6.5" y="7.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+            <rect x="15.5" y="7.5" width="6" height="6" rx="1.5" fill="#FFFFFF"></rect>
+            <rect x="6.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+            <rect x="15.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+          </svg>
+          <span class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Seatline</span>
+        </a>
+        <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+          Guaranteed exclusive seat holds for every live event.
+        </p>
+      </div>
+
+      <!-- Centered Auth Card -->
+      <!-- COMPONENT: card-elevated -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-card text-on-surface-card border border-outline-variant rounded p-6 sm:p-8 flex flex-col gap-6">
+        <!-- Two Tabs -->
+        <!-- COMPONENT: tabs-horizontal -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+          <div role="tablist" aria-label="Authentication mode" class="grid grid-cols-2 p-1 rounded bg-surface-muted border border-outline-variant gap-1">
+            <button type="button" role="tab" id="tab-signin" aria-selected="true" aria-controls="panel-signin" tabindex="0" class="py-2 px-3 rounded-sm bg-surface-card text-on-surface border border-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span data-design-text-token="label-lg">Sign in</span>
+            </button>
+            <button type="button" role="tab" id="tab-create" aria-selected="false" aria-controls="panel-create" tabindex="-1" class="py-2 px-3 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span data-design-text-token="label-lg">Create account</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sign in Panel -->
+        <form id="panel-signin" role="tabpanel" aria-labelledby="tab-signin" class="flex flex-col gap-5" novalidate>
+          <!-- Email Field with Inline Validation Error -->
+          <!-- COMPONENT: input-field-error -->
+          <label data-component-id="input-field-error" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Email</span>
+            <input id="signin-email" type="email" value="elena.vance@seatline" placeholder="you@domain.com" aria-invalid="true" aria-describedby="signin-email-error" class="w-full px-3.5 py-2.5 rounded bg-surface-card text-on-surface placeholder:text-on-surface-variant border border-error focus:border-error focus:ring-1 focus:ring-error focus:outline-none font-body text-body-md">
+            <span id="signin-email-error" role="alert" class="inline-flex items-center gap-1.5 font-body text-body-sm text-error" data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>Enter a valid email address (for example, name@domain.com).</span>
+            </span>
+          </label>
+
+          <!-- Password Field with Inline Validation Error -->
+          <label data-component-id="input-field-error" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Password</span>
+              <a href="#forgot-password" class="font-label text-label-sm text-primary hover:underline" data-design-text-token="label-sm">Forgot password?</a>
+            </div>
+            <div class="relative flex items-center">
+              <input id="signin-password" type="password" value="12345" autocomplete="current-password" placeholder="Enter your password" aria-invalid="true" aria-describedby="signin-password-error" class="w-full pl-3.5 pr-11 py-2.5 rounded bg-surface-card text-on-surface placeholder:text-on-surface-variant border border-error focus:border-error focus:ring-1 focus:ring-error focus:outline-none font-body text-body-md">
+              <button type="button" data-toggle-pw="signin-password" aria-label="Show password" class="absolute right-2.5 p-1 text-on-surface-variant hover:text-on-surface cursor-pointer">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span id="signin-password-error" role="alert" class="inline-flex items-center gap-1.5 font-body text-body-sm text-error" data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>Password must be at least 8 characters.</span>
+            </span>
+          </label>
+
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sign in</span>
+          </button>
+        </form>
+
+        <!-- Create Account Panel -->
+        <form id="panel-create" role="tabpanel" aria-labelledby="tab-create" class="flex flex-col gap-5" hidden novalidate>
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Email</span>
+            <input id="create-email" type="email" placeholder="you@domain.com" aria-describedby="create-email-error" class="w-full px-3.5 py-2.5 rounded bg-surface-card text-on-surface placeholder:text-on-surface-variant border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none font-body text-body-md">
+            <span id="create-email-error" role="alert" class="inline-flex items-center gap-1.5 font-body text-body-sm text-error" hidden data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>Enter a valid email address.</span>
+            </span>
+          </label>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5">
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Password</span>
+            <div class="relative flex items-center">
+              <input id="create-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" aria-describedby="create-password-error" class="w-full pl-3.5 pr-11 py-2.5 rounded bg-surface-card text-on-surface placeholder:text-on-surface-variant border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none font-body text-body-md">
+              <button type="button" data-toggle-pw="create-password" aria-label="Show password" class="absolute right-2.5 p-1 text-on-surface-variant hover:text-on-surface cursor-pointer">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span id="create-password-error" role="alert" class="inline-flex items-center gap-1.5 font-body text-body-sm text-error" hidden data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>Password must be at least 8 characters.</span>
+            </span>
+          </label>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Create account</span>
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const tabSignin = document.getElementById('tab-signin');
+      const tabCreate = document.getElementById('tab-create');
+      const panelSignin = document.getElementById('panel-signin');
+      const panelCreate = document.getElementById('panel-create');
+
+      function activateTab(mode) {
+        const isSignin = mode === 'signin';
+        tabSignin.setAttribute('aria-selected', String(isSignin));
+        tabCreate.setAttribute('aria-selected', String(!isSignin));
+        tabSignin.tabIndex = isSignin ? 0 : -1;
+        tabCreate.tabIndex = isSignin ? -1 : 0;
+
+        if (isSignin) {
+          tabSignin.classList.add('bg-surface-card', 'text-on-surface', 'border', 'border-outline-variant');
+          tabSignin.classList.remove('text-on-surface-variant');
+          tabCreate.classList.remove('bg-surface-card', 'text-on-surface', 'border', 'border-outline-variant');
+          tabCreate.classList.add('text-on-surface-variant');
+        } else {
+          tabCreate.classList.add('bg-surface-card', 'text-on-surface', 'border', 'border-outline-variant');
+          tabCreate.classList.remove('text-on-surface-variant');
+          tabSignin.classList.remove('bg-surface-card', 'text-on-surface', 'border', 'border-outline-variant');
+          tabSignin.classList.add('text-on-surface-variant');
+        }
+
+        panelSignin.hidden = !isSignin;
+        panelCreate.hidden = isSignin;
+      }
+
+      tabSignin.addEventListener('click', () => activateTab('signin'));
+      tabCreate.addEventListener('click', () => activateTab('create'));
+
+      document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.dataset.togglePw);
+          const isPw = input.type === 'password';
+          input.type = isPw ? 'text' : 'password';
+          btn.querySelector('.material-symbols-outlined').textContent = isPw ? 'visibility_off' : 'visibility';
+        });
+      });
+
+      function validateEmail(input, errorEl) {
+        const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim());
+        errorEl.hidden = valid;
+        input.setAttribute('aria-invalid', String(!valid));
+        input.classList.toggle('border-error', !valid);
+        input.classList.toggle('border-outline-variant', valid);
+        return valid;
+      }
+
+      function validatePassword(input, errorEl) {
+        const valid = input.value.length >= 8;
+        errorEl.hidden = valid;
+        input.setAttribute('aria-invalid', String(!valid));
+        input.classList.toggle('border-error', !valid);
+        input.classList.toggle('border-outline-variant', valid);
+        return valid;
+      }
+
+      const sEmail = document.getElementById('signin-email');
+      const sEmailErr = document.getElementById('signin-email-error');
+      const sPass = document.getElementById('signin-password');
+      const sPassErr = document.getElementById('signin-password-error');
+      sEmail.addEventListener('input', () => validateEmail(sEmail, sEmailErr));
+      sPass.addEventListener('input', () => validatePassword(sPass, sPassErr));
+      panelSignin.addEventListener('submit', (e) => {
+        e.preventDefault();
+        validateEmail(sEmail, sEmailErr);
+        validatePassword(sPass, sPassErr);
+      });
+
+      const cEmail = document.getElementById('create-email');
+      const cEmailErr = document.getElementById('create-email-error');
+      const cPass = document.getElementById('create-password');
+      const cPassErr = document.getElementById('create-password-error');
+      panelCreate.addEventListener('submit', (e) => {
+        e.preventDefault();
+        validateEmail(cEmail, cEmailErr);
+        validatePassword(cPass, cPassErr);
+      });
+    })();
+  </script>
+
+
+</body></html>

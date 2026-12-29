@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How It Works — Seatline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504A',
+        'primary-container': '#E8F3F0',
+        'on-primary-container': '#003733',
+        'surface': '#F8F7F4',
+        'on-surface': '#1C1B1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1C1B1A',
+        'surface-muted': '#F4F0EE',
+        'on-surface-variant': '#605E5C',
+        'outline': '#797675',
+        'outline-variant': '#E4E1DA',
+        'seat-held': '#F59E0B',
+        'on-seat-held': '#2A1700',
+        'seat-held-container': '#FFEEDE',
+        'on-seat-held-container': '#472A00',
+        'seat-sold': '#A8A29E',
+        'on-seat-sold': '#1C1B1A',
+        'seat-sold-container': '#F4F0EE',
+        'on-seat-sold-container': '#484645',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'success': '#0F766E',
+        'on-success': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Navigation Shell -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 md:px-page-margin h-16 flex items-center justify-between gap-6">
+        <div class="flex items-center gap-8">
+          <a href="../events/Events.html" class="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect width="28" height="28" rx="7" fill="#0F766E"></rect>
+              <rect x="6.5" y="7.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+              <rect x="15.5" y="7.5" width="6" height="6" rx="1.5" fill="#FFFFFF"></rect>
+              <rect x="6.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+              <rect x="15.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+            </svg>
+            <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Seatline</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1">
+            <a href="../events/Events.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Events</a>
+            <a href="../my-orders/MyOrders.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">My Orders</a>
+            <a href="../organizer/OrganizerDashboard.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Organizer</a>
+            <a href="SystemDashboard.html" aria-current="page" class="px-3.5 py-2 rounded bg-primary-container text-on-primary-container font-label text-label-lg" data-design-text-token="label-lg">System</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" aria-label="Open user menu" class="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full bg-surface-card border border-outline-variant hover:border-outline transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">EV</span>
+            <span class="hidden sm:inline font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Elena Vance</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 md:px-page-margin py-8 md:py-10 flex flex-col gap-8">
+      <!-- Page Header + System Sub-Navigation -->
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="flex flex-col gap-1.5">
+          <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface" data-design-text-token="display-lg">How Seatline works</h1>
+          <p class="font-body text-body-md text-on-surface-variant max-w-prose" data-design-text-token="body-md">
+            Architecture and reliability guarantees ensuring two people can never buy the same seat.
+          </p>
+        </div>
+
+        <nav aria-label="System views" class="inline-flex flex-wrap items-center gap-1 p-1 rounded bg-surface-muted border border-outline-variant self-start lg:self-auto">
+          <a href="SystemDashboard.html" class="px-3.5 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm" data-design-text-token="label-sm">Dashboard</a>
+          <a href="ConcurrencyDemo.html" class="px-3.5 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm" data-design-text-token="label-sm">Concurrency demo</a>
+          <a href="HowItWorks.html" aria-current="page" class="px-3.5 py-1.5 rounded-sm bg-surface-card text-on-surface border border-outline-variant font-label text-label-sm" data-design-text-token="label-sm">How it works</a>
+        </nav>
+      </section>
+
+      <!-- Architecture Diagram -->
+      <section aria-label="System architecture diagram" class="bg-surface-card border border-outline-variant rounded p-6 md:p-8 flex flex-col gap-5">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Request &amp; locking architecture</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
+          <!-- Client -->
+          <div class="md:col-span-2 p-4 rounded bg-surface border border-outline-variant flex flex-col items-center text-center gap-1.5">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">devices</span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Client</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Browser UI</span>
+          </div>
+
+          <!-- Arrow 1 -->
+          <div class="md:col-span-1 flex items-center justify-center text-on-surface-variant">
+            <span class="material-symbols-outlined text-[24px] rotate-90 md:rotate-0" aria-hidden="true">arrow_forward</span>
+          </div>
+
+          <!-- Express API -->
+          <div class="md:col-span-3 p-5 rounded bg-primary-container border border-primary flex flex-col items-center text-center gap-1.5">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">dns</span>
+            <span class="font-title text-title-md text-on-primary-container" data-design-text-token="title-md">Express API</span>
+            <span class="font-mono text-mono-sm text-on-primary-container" data-design-text-token="mono-sm">Idempotency + Auth</span>
+          </div>
+
+          <!-- Arrow 2 -->
+          <div class="md:col-span-1 flex items-center justify-center text-on-surface-variant">
+            <span class="material-symbols-outlined text-[24px] rotate-90 md:rotate-0" aria-hidden="true">arrow_forward</span>
+          </div>
+
+          <!-- Downstream Services -->
+          <div class="md:col-span-4 flex flex-col gap-3">
+            <div class="p-3.5 rounded bg-surface border border-outline-variant flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">database</span>
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">PostgreSQL</span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Row locks &amp; ledger</span>
+            </div>
+
+            <div class="p-3.5 rounded bg-surface border border-outline-variant flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">bolt</span>
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Redis</span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Cache &amp; rate limits</span>
+            </div>
+
+            <div class="p-3.5 rounded bg-surface border border-outline-variant flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">payments</span>
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Payment provider</span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Signed webhooks</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 Problem / Solution Cards -->
+      <section aria-label="Core engineering guarantees" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        <!-- Card 1 -->
+        <article class="h-full bg-surface-card border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <h3 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Atomic seat holds</h3>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">The problem</span>
+            <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Two buyers clicking the same seat simultaneously can pass naive availability checks and double-book.</p>
+          </div>
+          <div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">How Seatline solves it</span>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">PostgreSQL locks each seat row with <span class="font-mono text-mono-sm text-on-surface">SELECT FOR UPDATE</span> inside a single transaction.</p>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="h-full bg-surface-card border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <h3 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Automatic hold expiry</h3>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">The problem</span>
+            <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Abandoned checkouts can strand seats in a held state indefinitely, blocking real buyers.</p>
+          </div>
+          <div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">How Seatline solves it</span>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Every hold stores an explicit <span class="font-mono text-mono-sm text-on-surface">expires_at</span> timestamp swept automatically back to available inventory.</p>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="h-full bg-surface-card border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <h3 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Idempotent checkout</h3>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">The problem</span>
+            <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Network retries or double-clicks during payment can create duplicate charges for one order.</p>
+          </div>
+          <div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">How Seatline solves it</span>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Clients send an <span class="font-mono text-mono-sm text-on-surface">Idempotency-Key</span>; mismatched payloads are rejected and safe retries return the same result.</p>
+          </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="h-full bg-surface-card border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <h3 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Signed webhooks</h3>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">The problem</span>
+            <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Spoofed callbacks or out-of-order retries from payment providers can corrupt order states.</p>
+          </div>
+          <div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">How Seatline solves it</span>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">HMAC signatures are verified before processing, and duplicate event IDs are safely ignored.</p>
+          </div>
+        </article>
+
+        <!-- Card 5 -->
+        <article class="h-full bg-surface-card border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <h3 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Redis caching</h3>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">The problem</span>
+            <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">High-traffic event browsing can overload the primary transactional database.</p>
+          </div>
+          <div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">How Seatline solves it</span>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Event metadata and seat counts are cached in Redis with short TTLs and invalidated on state change.</p>
+          </div>
+        </article>
+
+        <!-- Card 6 -->
+        <article class="h-full bg-surface-card border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <h3 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Rate limiting</h3>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">The problem</span>
+            <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Automated bots can flood seat-hold endpoints and lock out human buyers in seconds.</p>
+          </div>
+          <div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">How Seatline solves it</span>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Redis sliding-window rate limits return <span class="font-mono text-mono-sm text-on-surface">HTTP 429</span> with a clear retry countdown.</p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

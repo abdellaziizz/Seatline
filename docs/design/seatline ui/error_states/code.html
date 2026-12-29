@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Error States — Seatline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504A',
+        'primary-container': '#E8F3F0',
+        'on-primary-container': '#003733',
+        'surface': '#F8F7F4',
+        'on-surface': '#1C1B1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1C1B1A',
+        'surface-muted': '#F4F0EE',
+        'on-surface-variant': '#605E5C',
+        'outline': '#797675',
+        'outline-variant': '#E4E1DA',
+        'seat-held': '#F59E0B',
+        'on-seat-held': '#2A1700',
+        'seat-held-container': '#FFEEDE',
+        'on-seat-held-container': '#472A00',
+        'seat-sold': '#A8A29E',
+        'on-seat-sold': '#1C1B1A',
+        'seat-sold-container': '#F4F0EE',
+        'on-seat-sold-container': '#484645',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'success': '#0F766E',
+        'on-success': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Navigation Shell -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 md:px-page-margin h-16 flex items-center justify-between gap-6">
+        <div class="flex items-center gap-8">
+          <a href="../events/Events.html" class="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect width="28" height="28" rx="7" fill="#0F766E"></rect>
+              <rect x="6.5" y="7.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+              <rect x="15.5" y="7.5" width="6" height="6" rx="1.5" fill="#FFFFFF"></rect>
+              <rect x="6.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+              <rect x="15.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+            </svg>
+            <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Seatline</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1">
+            <a href="../events/Events.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Events</a>
+            <a href="../my-orders/MyOrders.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">My Orders</a>
+            <a href="../organizer/OrganizerDashboard.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Organizer</a>
+            <a href="ErrorStates.html" aria-current="page" class="px-3.5 py-2 rounded bg-primary-container text-on-primary-container font-label text-label-lg" data-design-text-token="label-lg">System</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" aria-label="Open user menu" class="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full bg-surface-card border border-outline-variant hover:border-outline transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">EV</span>
+            <span class="hidden sm:inline font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Elena Vance</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 md:px-page-margin py-8 md:py-10 flex flex-col gap-8">
+      <section class="flex flex-col gap-1.5">
+        <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface" data-design-text-token="display-lg">Recovery &amp; error states</h1>
+        <p class="font-body text-body-md text-on-surface-variant max-w-prose" data-design-text-token="body-md">
+          Clear, calm recovery paths when a seat hold expires, payment fails, rate limits trigger, or an idempotency key conflicts.
+        </p>
+      </section>
+
+      <!-- 4 Separate Error Message Cards -->
+      <section aria-label="Error state cards" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <!-- Card 1: Hold Expired -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-card text-on-surface-card border border-outline-variant rounded p-6 flex flex-col gap-5">
+          <div class="flex items-start gap-4">
+            <span class="w-10 h-10 rounded bg-seat-held-container border border-seat-held text-on-seat-held-container inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">timer_off</span>
+            </span>
+            <div class="flex flex-col gap-1">
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">ERR_HOLD_EXPIRED</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Your hold expired</h2>
+              <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                The 10-minute exclusive lock on your seats ended before checkout completed. Your seats have been returned to live inventory.
+              </p>
+            </div>
+          </div>
+          <footer class="mt-auto pt-4 border-t border-outline-variant flex items-center justify-end">
+            <a href="../seat-selection/SeatSelection.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+              Choose seats again
+            </a>
+          </footer>
+        </article>
+
+        <!-- Card 2: Payment Declined -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-card text-on-surface-card border border-outline-variant rounded p-6 flex flex-col gap-5">
+          <div class="flex items-start gap-4">
+            <span class="w-10 h-10 rounded bg-error-container border border-error text-error inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">credit_card_off</span>
+            </span>
+            <div class="flex flex-col gap-1">
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">ERR_PAYMENT_DECLINED</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Payment declined, your seats were released</h2>
+              <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                No charge was placed on your card. Because authorization failed, your held seats are now available to other buyers.
+              </p>
+            </div>
+          </div>
+          <footer class="mt-auto pt-4 border-t border-outline-variant flex items-center justify-end">
+            <a href="../event-details/EventDetails.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-card text-on-surface border border-outline-variant hover:border-outline font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+              Back to event
+            </a>
+          </footer>
+        </article>
+
+        <!-- Card 3: Rate Limit Countdown -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-card text-on-surface-card border border-outline-variant rounded p-6 flex flex-col gap-5">
+          <div class="flex items-start gap-4">
+            <span class="w-10 h-10 rounded bg-seat-held-container border border-seat-held text-on-seat-held-container inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">speed</span>
+            </span>
+            <div class="flex flex-col gap-1">
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">HTTP_429_RATE_LIMIT</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Too many requests, try again in 12 seconds</h2>
+              <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                To keep live seat inventory fair for everyone, rapid seat-lock requests are temporarily throttled.
+              </p>
+            </div>
+          </div>
+          <footer class="mt-auto pt-4 border-t border-outline-variant flex items-center justify-between gap-3">
+            <span class="font-mono text-mono-md text-on-seat-held-container bg-seat-held-container border border-seat-held px-3 py-1.5 rounded-sm tabular-nums" data-design-text-token="mono-md">
+              Retry in 00:12
+            </span>
+            <button type="button" disabled class="inline-flex items-center justify-center px-4 py-2.5 rounded bg-seat-sold-container text-on-seat-sold-container border border-outline-variant font-label text-label-lg opacity-75 cursor-not-allowed" data-design-text-token="label-lg">
+              Please wait
+            </button>
+          </footer>
+        </article>
+
+        <!-- Card 4: Idempotency Conflict -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-card text-on-surface-card border border-outline-variant rounded p-6 flex flex-col gap-5">
+          <div class="flex items-start gap-4">
+            <span class="w-10 h-10 rounded bg-error-container border border-error text-error inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">sync_problem</span>
+            </span>
+            <div class="flex flex-col gap-1">
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">ERR_IDEMPOTENCY_MISMATCH</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">This request was already used with different details</h2>
+              <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                For your protection, Seatline blocks duplicate checkout keys with modified seats or amounts so you can never be charged twice.
+              </p>
+            </div>
+          </div>
+          <footer class="mt-auto pt-4 border-t border-outline-variant flex items-center justify-end">
+            <a href="../checkout/Checkout.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+              Start a new checkout
+            </a>
+          </footer>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

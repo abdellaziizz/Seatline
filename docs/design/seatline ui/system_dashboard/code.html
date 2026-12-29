@@ -1,0 +1,370 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Dashboard — Seatline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504A',
+        'primary-container': '#E8F3F0',
+        'on-primary-container': '#003733',
+        'surface': '#F8F7F4',
+        'on-surface': '#1C1B1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1C1B1A',
+        'surface-muted': '#F4F0EE',
+        'on-surface-variant': '#605E5C',
+        'outline': '#797675',
+        'outline-variant': '#E4E1DA',
+        'seat-held': '#F59E0B',
+        'on-seat-held': '#2A1700',
+        'seat-held-container': '#FFEEDE',
+        'on-seat-held-container': '#472A00',
+        'seat-sold': '#A8A29E',
+        'on-seat-sold': '#1C1B1A',
+        'seat-sold-container': '#F4F0EE',
+        'on-seat-sold-container': '#484645',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'success': '#0F766E',
+        'on-success': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Navigation Shell -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 md:px-page-margin h-16 flex items-center justify-between gap-6">
+        <div class="flex items-center gap-8">
+          <a href="../events/Events.html" class="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect width="28" height="28" rx="7" fill="#0F766E"></rect>
+              <rect x="6.5" y="7.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+              <rect x="15.5" y="7.5" width="6" height="6" rx="1.5" fill="#FFFFFF"></rect>
+              <rect x="6.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+              <rect x="15.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+            </svg>
+            <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Seatline</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1">
+            <a href="../events/Events.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Events</a>
+            <a href="../my-orders/MyOrders.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">My Orders</a>
+            <a href="../organizer/OrganizerDashboard.html" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Organizer</a>
+            <a href="SystemDashboard.html" aria-current="page" class="px-3.5 py-2 rounded bg-primary-container text-on-primary-container font-label text-label-lg" data-design-text-token="label-lg">System</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" aria-label="Open user menu" class="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full bg-surface-card border border-outline-variant hover:border-outline transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">EV</span>
+            <span class="hidden sm:inline font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Elena Vance</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 md:px-page-margin py-8 md:py-10 flex flex-col gap-8">
+      <!-- Page Header + System Sub-Navigation -->
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="flex flex-col gap-1.5">
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface" data-design-text-token="display-lg">System dashboard</h1>
+            <span class="px-2.5 py-1 rounded-sm bg-surface-muted border border-outline-variant font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Sample data</span>
+          </div>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Live telemetry, service health, and webhook idempotency logs (all figures shown are Sample data).
+          </p>
+        </div>
+
+        <nav aria-label="System views" class="inline-flex flex-wrap items-center gap-1 p-1 rounded bg-surface-muted border border-outline-variant self-start lg:self-auto">
+          <a href="SystemDashboard.html" aria-current="page" class="px-3.5 py-1.5 rounded-sm bg-surface-card text-on-surface border border-outline-variant font-label text-label-sm" data-design-text-token="label-sm">Dashboard</a>
+          <a href="ConcurrencyDemo.html" class="px-3.5 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm" data-design-text-token="label-sm">Concurrency demo</a>
+          <a href="HowItWorks.html" class="px-3.5 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-sm" data-design-text-token="label-sm">How it works</a>
+        </nav>
+      </section>
+
+      <!-- 5 Stat Tiles -->
+      <section aria-label="Key system metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <article class="bg-surface-card border border-outline-variant rounded p-5 flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Requests per second</span>
+          <span class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">1,420 req/s</span>
+          <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">Sample data</span>
+        </article>
+
+        <article class="bg-surface-card border border-outline-variant rounded p-5 flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">p95 latency</span>
+          <span class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">24 ms</span>
+          <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">Sample data</span>
+        </article>
+
+        <article class="bg-surface-card border border-outline-variant rounded p-5 flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Error rate</span>
+          <span class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">0.02%</span>
+          <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">Sample data</span>
+        </article>
+
+        <article class="bg-surface-card border border-outline-variant rounded p-5 flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Cache hit rate</span>
+          <span class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">98.4%</span>
+          <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">Sample data</span>
+        </article>
+
+        <article class="bg-surface-card border border-outline-variant rounded p-5 flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Active holds</span>
+          <span class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">148</span>
+          <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">Sample data</span>
+        </article>
+      </section>
+
+      <!-- Line Charts: Latency & Traffic -->
+      <section aria-label="Performance charts" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Latency Line Chart -->
+        <article class="bg-surface-card border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <header class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Latency (p95 ms)</h2>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Last 15 minutes · Sample data</p>
+            </div>
+            <span class="font-mono text-mono-md text-primary tabular-nums" data-design-text-token="mono-md">24 ms avg</span>
+          </header>
+
+          <svg viewBox="0 0 520 160" class="w-full h-40" role="img" aria-label="Latency line chart showing p95 between 19 and 28 milliseconds">
+            <line x1="36" y1="20" x2="508" y2="20" stroke="#E4E1DA" stroke-width="1"></line>
+            <line x1="36" y1="60" x2="508" y2="60" stroke="#E4E1DA" stroke-width="1"></line>
+            <line x1="36" y1="100" x2="508" y2="100" stroke="#E4E1DA" stroke-width="1"></line>
+            <line x1="36" y1="140" x2="508" y2="140" stroke="#E4E1DA" stroke-width="1"></line>
+            <text x="0" y="24" fill="#605E5C" font-size="11" font-family="Spline Sans Mono, monospace">40ms</text>
+            <text x="0" y="64" fill="#605E5C" font-size="11" font-family="Spline Sans Mono, monospace">30ms</text>
+            <text x="0" y="104" fill="#605E5C" font-size="11" font-family="Spline Sans Mono, monospace">20ms</text>
+            <text x="0" y="144" fill="#605E5C" font-size="11" font-family="Spline Sans Mono, monospace">10ms</text>
+            <polyline fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="40,92 82,88 124,96 166,80 208,84 250,72 292,86 334,78 376,90 418,82 460,76 504,84"></polyline>
+          </svg>
+        </article>
+
+        <!-- Traffic Line Chart -->
+        <article class="bg-surface-card border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <header class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Traffic (req/s)</h2>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Last 15 minutes · Sample data</p>
+            </div>
+            <span class="font-mono text-mono-md text-primary tabular-nums" data-design-text-token="mono-md">1,420 req/s</span>
+          </header>
+
+          <svg viewBox="0 0 520 160" class="w-full h-40" role="img" aria-label="Traffic line chart showing requests per second around 1,420">
+            <line x1="44" y1="20" x2="508" y2="20" stroke="#E4E1DA" stroke-width="1"></line>
+            <line x1="44" y1="60" x2="508" y2="60" stroke="#E4E1DA" stroke-width="1"></line>
+            <line x1="44" y1="100" x2="508" y2="100" stroke="#E4E1DA" stroke-width="1"></line>
+            <line x1="44" y1="140" x2="508" y2="140" stroke="#E4E1DA" stroke-width="1"></line>
+            <text x="0" y="24" fill="#605E5C" font-size="11" font-family="Spline Sans Mono, monospace">2.0k</text>
+            <text x="0" y="64" fill="#605E5C" font-size="11" font-family="Spline Sans Mono, monospace">1.5k</text>
+            <text x="0" y="104" fill="#605E5C" font-size="11" font-family="Spline Sans Mono, monospace">1.0k</text>
+            <text x="0" y="144" fill="#605E5C" font-size="11" font-family="Spline Sans Mono, monospace">0.5k</text>
+            <polyline fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="48,96 90,84 132,72 174,66 216,74 258,58 300,52 342,60 384,64 426,56 468,62 504,58"></polyline>
+          </svg>
+        </article>
+      </section>
+
+      <!-- Health Status: API, PostgreSQL, Redis -->
+      <section aria-label="Service health" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <article class="bg-surface-card border border-outline-variant rounded p-5 flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Express API</h2>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">99.98% uptime · Sample data</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-primary-container text-on-primary-container border border-primary" role="status">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+            <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Healthy</span>
+          </span>
+        </article>
+
+        <article class="bg-surface-card border border-outline-variant rounded p-5 flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">PostgreSQL</h2>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">3.2 ms query · Sample data</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-primary-container text-on-primary-container border border-primary" role="status">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+            <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Healthy</span>
+          </span>
+        </article>
+
+        <article class="bg-surface-card border border-outline-variant rounded p-5 flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Redis</h2>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">0.8 ms RTT · Sample data</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-primary-container text-on-primary-container border border-primary" role="status">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+            <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Healthy</span>
+          </span>
+        </article>
+      </section>
+
+      <!-- Recent Payment Webhooks Table -->
+      <section aria-label="Recent payment webhooks" class="bg-surface-card border border-outline-variant rounded overflow-hidden">
+        <header class="px-6 py-4 border-b border-outline-variant flex items-center justify-between gap-4">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Recent payment webhooks</h2>
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Sample data</span>
+        </header>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="bg-surface border-b border-outline-variant">
+                <th scope="col" class="px-6 py-3 font-label text-label-sm text-on-surface-variant">Event ID</th>
+                <th scope="col" class="px-6 py-3 font-label text-label-sm text-on-surface-variant">Type</th>
+                <th scope="col" class="px-6 py-3 font-label text-label-sm text-on-surface-variant">Signature valid</th>
+                <th scope="col" class="px-6 py-3 font-label text-label-sm text-on-surface-variant">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr>
+                <td class="px-6 py-3.5 font-mono text-mono-sm text-on-surface tabular-nums">evt_3Qx91Lm20a</td>
+                <td class="px-6 py-3.5 font-mono text-mono-sm text-on-surface">payment_intent.succeeded</td>
+                <td class="px-6 py-3.5">
+                  <span class="inline-flex items-center gap-1 font-mono text-mono-sm text-primary">
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span>
+                    <span>Valid</span>
+                  </span>
+                </td>
+                <td class="px-6 py-3.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-primary text-on-primary font-mono text-mono-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+                    <span>Processed</span>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-6 py-3.5 font-mono text-mono-sm text-on-surface tabular-nums">evt_3Qx91Lm20a</td>
+                <td class="px-6 py-3.5 font-mono text-mono-sm text-on-surface">payment_intent.succeeded</td>
+                <td class="px-6 py-3.5">
+                  <span class="inline-flex items-center gap-1 font-mono text-mono-sm text-primary">
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span>
+                    <span>Valid</span>
+                  </span>
+                </td>
+                <td class="px-6 py-3.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-seat-sold-container text-on-seat-sold-container border border-seat-sold font-mono text-mono-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+                    <span>Duplicate ignored</span>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-6 py-3.5 font-mono text-mono-sm text-on-surface tabular-nums">evt_3Qx88Kp91b</td>
+                <td class="px-6 py-3.5 font-mono text-mono-sm text-on-surface">payment_intent.payment_failed</td>
+                <td class="px-6 py-3.5">
+                  <span class="inline-flex items-center gap-1 font-mono text-mono-sm text-primary">
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span>
+                    <span>Valid</span>
+                  </span>
+                </td>
+                <td class="px-6 py-3.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-primary text-on-primary font-mono text-mono-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+                    <span>Processed</span>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-6 py-3.5 font-mono text-mono-sm text-on-surface tabular-nums">evt_3Qx82Rt44c</td>
+                <td class="px-6 py-3.5 font-mono text-mono-sm text-on-surface">payment_intent.succeeded</td>
+                <td class="px-6 py-3.5">
+                  <span class="inline-flex items-center gap-1 font-mono text-mono-sm text-primary">
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span>
+                    <span>Valid</span>
+                  </span>
+                </td>
+                <td class="px-6 py-3.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-seat-sold-container text-on-seat-sold-container border border-seat-sold font-mono text-mono-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+                    <span>Duplicate ignored</span>
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

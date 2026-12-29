@@ -1,0 +1,432 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seat Selection — Pacific Symphony: Winter Strings — Seatline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504A',
+        'primary-container': '#E8F3F0',
+        'on-primary-container': '#003733',
+        'surface': '#F8F7F4',
+        'on-surface': '#1C1B1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1C1B1A',
+        'surface-muted': '#F4F0EE',
+        'on-surface-variant': '#605E5C',
+        'outline': '#797675',
+        'outline-variant': '#E4E1DA',
+        'seat-held': '#F59E0B',
+        'on-seat-held': '#2A1700',
+        'seat-held-container': '#FFEEDE',
+        'on-seat-held-container': '#472A00',
+        'seat-sold': '#A8A29E',
+        'on-seat-sold': '#1C1B1A',
+        'seat-sold-container': '#F4F0EE',
+        'on-seat-sold-container': '#484645',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'success': '#0F766E',
+        'on-success': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .seat-sold-pattern {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 3px,
+        rgba(28, 27, 26, 0.14) 3px,
+        rgba(28, 27, 26, 0.14) 5px
+      );
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Navigation Shell -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 md:px-page-margin h-16 flex items-center justify-between gap-6">
+        <div class="flex items-center gap-8">
+          <a href="../events/Events.html" class="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect width="28" height="28" rx="7" fill="#0F766E"></rect>
+              <rect x="6.5" y="7.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+              <rect x="15.5" y="7.5" width="6" height="6" rx="1.5" fill="#FFFFFF"></rect>
+              <rect x="6.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+              <rect x="15.5" y="16.5" width="6" height="6" rx="1.5" stroke="#FFFFFF" stroke-width="1.5"></rect>
+            </svg>
+            <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Seatline</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1">
+            <a href="../events/Events.html" aria-current="page" class="px-3.5 py-2 rounded bg-primary-container text-on-primary-container font-label text-label-lg" data-design-text-token="label-lg">Events</a>
+            <a href="#my-orders" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">My Orders</a>
+            <a href="#organizer" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Organizer</a>
+            <a href="#system" class="px-3.5 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-muted font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">System</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" aria-label="Open user menu" class="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full bg-surface-card border border-outline-variant hover:border-outline transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">EV</span>
+            <span class="hidden sm:inline font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Elena Vance</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 md:px-page-margin py-8 flex flex-col gap-6">
+      <!-- Context Header & Error Toast -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <a href="../event-details/EventDetails.html" class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant hover:text-on-surface w-fit" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span>Back to Event Details</span>
+          </a>
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Choose your seats</h1>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Pacific Symphony: Winter Strings · Sat, Jan 16 · 8:00 PM · Walt Disney Concert Hall
+          </p>
+        </div>
+
+        <!-- Error Toast -->
+        <div id="seatToast" role="alert" class="bg-error-container text-on-error-container border border-error rounded px-4 py-3 flex items-center gap-3 max-w-lg">
+          <span class="material-symbols-outlined text-[20px] text-error shrink-0" aria-hidden="true">error</span>
+          <p class="font-body text-body-sm text-on-error-container flex-1" data-design-text-token="body-sm">
+            Seat C7 was just taken by someone else. Please choose another.
+          </p>
+          <button type="button" id="dismissToast" aria-label="Dismiss alert" class="p-1 rounded-sm text-on-error-container hover:bg-surface-card transition-colors duration-state-change cursor-pointer shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Seat Map + Sidebar Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Left: Interactive Seat Map -->
+        <section aria-label="Venue seat map" class="lg:col-span-8 bg-surface-card border border-outline-variant rounded p-5 md:p-6 flex flex-col gap-6">
+          <!-- Color & Icon Legend -->
+          <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-outline-variant">
+            <div class="flex flex-wrap items-center gap-5">
+              <div class="inline-flex items-center gap-2">
+                <span class="w-6 h-6 rounded-sm bg-surface-card border-2 border-primary inline-flex items-center justify-center text-primary">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">radio_button_unchecked</span>
+                </span>
+                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Available</span>
+              </div>
+              <div class="inline-flex items-center gap-2">
+                <span class="w-6 h-6 rounded-sm bg-primary border-2 border-primary inline-flex items-center justify-center text-on-primary">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+                </span>
+                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Selected by me</span>
+              </div>
+              <div class="inline-flex items-center gap-2">
+                <span class="w-6 h-6 rounded-sm bg-seat-held border-2 border-seat-held inline-flex items-center justify-center text-on-seat-held">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
+                </span>
+                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Held by someone else</span>
+              </div>
+              <div class="inline-flex items-center gap-2">
+                <span class="w-6 h-6 rounded-sm bg-seat-sold seat-sold-pattern border-2 border-seat-sold inline-flex items-center justify-center text-on-seat-sold">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">close</span>
+                </span>
+                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Sold</span>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Rows A–J · 140 seats</span>
+          </div>
+
+          <!-- Stage -->
+          <div class="flex flex-col items-center gap-1.5">
+            <div class="w-full max-w-xl h-9 rounded bg-surface-muted border border-outline-variant flex items-center justify-center">
+              <span class="font-mono text-mono-sm text-on-surface-variant tracking-widest uppercase" data-design-text-token="mono-sm">Stage</span>
+            </div>
+          </div>
+
+          <!-- 10x14 Seat Grid (Rows A-J, 14 seats per row) -->
+          <div class="overflow-x-auto pb-2">
+            <div id="seatMapContainer" class="min-w-[560px] flex flex-col gap-2 items-center">
+              <!-- Populated by inline script for deterministic 10x14 layout -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Sidebar: Selected Seats & Hold CTA -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-24">
+          <!-- COMPONENT: card-action -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card text-on-surface-card border border-outline-variant rounded p-6 flex flex-col gap-5">
+            <header class="flex items-center justify-between gap-2 pb-4 border-b border-outline-variant">
+              <div>
+                <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Your selection</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">All-in pricing, fees included</p>
+              </div>
+              <span id="selectedCountBadge" class="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+            </header>
+
+            <!-- Selected Seats List -->
+            <div id="selectedSeatsList" class="flex flex-col gap-2.5">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Totals -->
+            <div class="pt-4 border-t border-outline-variant flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Price per seat</span>
+                <span id="pricePerSeat" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">$145.00</span>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-outline-variant">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Total</span>
+                <span id="totalPrice" class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">$290.00</span>
+              </div>
+            </div>
+
+            <!-- Hold Seats Button -->
+            <footer class="flex flex-col gap-3">
+              <!-- COMPONENT: button-primary -->
+              <a id="holdSeatsBtn" href="../checkout/Checkout.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change cursor-pointer">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Hold seats</span>
+              </a>
+              <p class="font-body text-body-sm text-on-surface-variant text-center" data-design-text-token="body-sm">
+                Locks seats exclusively for <span class="font-mono text-mono-sm text-on-surface tabular-nums">10:00</span>.
+              </p>
+            </footer>
+          </article>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+      const seatsPerRow = 14;
+
+      // Deterministic seat statuses matching Event Details & Checkout
+      const soldSeats = new Set([
+        'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10',
+        'B3', 'B4', 'B5', 'B8', 'B9', 'B10', 'B11',
+        'C1', 'C2', 'C8', 'C9', 'C10',
+        'D5', 'D6', 'D7', 'D12',
+        'E6', 'E7', 'E8', 'E9',
+        'F4', 'F5', 'F10', 'F11',
+        'G7', 'G8', 'H3', 'H12', 'I5', 'I6', 'J1', 'J14'
+      ]);
+      const heldSeats = new Set(['B6', 'B7', 'C7', 'D8', 'E5', 'F9', 'G6']);
+      const selectedSeats = new Set(['C5', 'C6']);
+
+      function getPriceForRow(row) {
+        if (['A', 'B', 'C', 'D'].includes(row)) return 145;
+        if (['E', 'F', 'G'].includes(row)) return 108;
+        return 84;
+      }
+
+      function getTierForRow(row) {
+        if (['A', 'B', 'C', 'D'].includes(row)) return 'Orchestra Front';
+        if (['E', 'F', 'G'].includes(row)) return 'Orchestra Rear';
+        return 'Terrace';
+      }
+
+      const container = document.getElementById('seatMapContainer');
+      const listEl = document.getElementById('selectedSeatsList');
+      const countBadge = document.getElementById('selectedCountBadge');
+      const pricePerSeatEl = document.getElementById('pricePerSeat');
+      const totalPriceEl = document.getElementById('totalPrice');
+      const toastEl = document.getElementById('seatToast');
+      const dismissBtn = document.getElementById('dismissToast');
+
+      dismissBtn.addEventListener('click', () => {
+        toastEl.hidden = true;
+      });
+
+      function renderSidebar() {
+        const sorted = Array.from(selectedSeats).sort();
+        countBadge.textContent = String(sorted.length);
+
+        if (sorted.length === 0) {
+          listEl.innerHTML = '<p class="font-body text-body-sm text-on-surface-variant py-3 text-center">Select one or more available seats on the map.</p>';
+          pricePerSeatEl.textContent = '$0.00';
+          totalPriceEl.textContent = '$0.00';
+          return;
+        }
+
+        let total = 0;
+        const prices = new Set();
+        listEl.innerHTML = sorted.map((id) => {
+          const row = id[0];
+          const price = getPriceForRow(row);
+          total += price;
+          prices.add(price);
+          return (
+            '<div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded bg-surface border border-outline-variant">' +
+              '<div class="flex items-center gap-2.5">' +
+                '<span class="w-6 h-6 rounded-sm bg-primary text-on-primary inline-flex items-center justify-center font-mono text-mono-sm">' + id + '</span>' +
+                '<div class="flex flex-col">' +
+                  '<span class="font-label text-label-sm text-on-surface">Row ' + row + ' · Seat ' + id.slice(1) + '</span>' +
+                  '<span class="font-body text-body-sm text-on-surface-variant">' + getTierForRow(row) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<span class="font-mono text-mono-md text-on-surface tabular-nums">$' + price.toFixed(2) + '</span>' +
+            '</div>'
+          );
+        }).join('');
+
+        pricePerSeatEl.textContent = prices.size === 1 ? '$' + Array.from(prices)[0].toFixed(2) : 'Varies';
+        totalPriceEl.textContent = '$' + total.toFixed(2);
+      }
+
+      function renderMap() {
+        container.innerHTML = '';
+        rows.forEach((row) => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'flex items-center gap-1.5';
+
+          const labelLeft = document.createElement('span');
+          labelLeft.className = 'w-5 font-mono text-mono-sm text-on-surface-variant text-center';
+          labelLeft.textContent = row;
+          rowEl.appendChild(labelLeft);
+
+          for (let num = 1; num <= seatsPerRow; num++) {
+            if (num === 8) {
+              const aisle = document.createElement('span');
+              aisle.className = 'w-3';
+              aisle.setAttribute('aria-hidden', 'true');
+              rowEl.appendChild(aisle);
+            }
+
+            const id = row + num;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.seatId = id;
+
+            const isSold = soldSeats.has(id);
+            const isHeld = heldSeats.has(id);
+            const isSelected = selectedSeats.has(id);
+
+            if (isSold) {
+              btn.disabled = true;
+              btn.className = 'w-8 h-8 rounded-sm bg-seat-sold seat-sold-pattern border border-seat-sold text-on-seat-sold inline-flex items-center justify-center cursor-not-allowed';
+              btn.setAttribute('aria-label', 'Seat ' + id + ' sold');
+              btn.innerHTML = '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>';
+            } else if (isHeld) {
+              btn.disabled = true;
+              btn.className = 'w-8 h-8 rounded-sm bg-seat-held border border-seat-held text-on-seat-held inline-flex items-center justify-center cursor-not-allowed';
+              btn.setAttribute('aria-label', 'Seat ' + id + ' held by someone else');
+              btn.innerHTML = '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>';
+            } else if (isSelected) {
+              btn.className = 'w-8 h-8 rounded-sm bg-primary border border-primary text-on-primary inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1';
+              btn.setAttribute('aria-pressed', 'true');
+              btn.setAttribute('aria-label', 'Seat ' + id + ' selected, $' + getPriceForRow(row));
+              btn.innerHTML = '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>';
+            } else {
+              btn.className = 'w-8 h-8 rounded-sm bg-surface-card border border-primary text-primary hover:bg-primary-container inline-flex items-center justify-center font-mono text-mono-sm cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1';
+              btn.setAttribute('aria-pressed', 'false');
+              btn.setAttribute('aria-label', 'Seat ' + id + ' available, $' + getPriceForRow(row));
+              btn.textContent = String(num);
+            }
+
+            if (!isSold && !isHeld) {
+              btn.addEventListener('click', () => {
+                if (selectedSeats.has(id)) {
+                  selectedSeats.delete(id);
+                } else {
+                  selectedSeats.add(id);
+                }
+                renderMap();
+                renderSidebar();
+              });
+            }
+
+            rowEl.appendChild(btn);
+          }
+
+          const labelRight = document.createElement('span');
+          labelRight.className = 'w-5 font-mono text-mono-sm text-on-surface-variant text-center';
+          labelRight.textContent = row;
+          rowEl.appendChild(labelRight);
+
+          container.appendChild(rowEl);
+        });
+      }
+
+      renderMap();
+      renderSidebar();
+    })();
+  </script>
+
+
+</body></html>
