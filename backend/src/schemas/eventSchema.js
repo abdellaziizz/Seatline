@@ -71,10 +71,10 @@ const updateEventSchema = z.object({
     })
     // Only checkable here when both dates are sent. If only one is sent,
     // the DB CHECK events_sale_before_start still protects us (-> 422).
-    .refine(
-      (b) => !(b.onSaleAt && b.startsAt) || b.onSaleAt < b.startsAt,
-      { message: "onSaleAt must be before startsAt", path: ["onSaleAt"] },
-    ),
+    .refine((b) => !(b.onSaleAt && b.startsAt) || b.onSaleAt < b.startsAt, {
+      message: "onSaleAt must be before startsAt",
+      path: ["onSaleAt"],
+    }),
 });
 
 export { eventIdParamsSchema, createEventSchema, updateEventSchema };

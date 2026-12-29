@@ -86,3 +86,50 @@ Day 8 will replace 5A/5B with an asynchronous provider + webhook.
     two tickets for one seat once the constraint is dropped (inside a rolled-back transaction).
     It is the last line of defence: even if every application check had a bug, the database
     refuses to sell a seat twice.
+
+--- Day 9: Redis cache-aside ---
+
+19. What is cached, and what never is.
+    Cached: GET /api/events (list pages) and GET /api/events/:id (detail).
+    NEVER cached: seats, holds, orders, payments. Seat state changes every second; a stale
+    "available" would sell a seat that is gone. Postgres is the only source of truth for them,
+    and Redis is never used as the guard against double-selling.
+
+20. Keys. seatline:v1:event:<id> and seatline:v1:events:list:<listVersion>:p=<page>:l=<limit>.
+    "v1" is the key-format version: change it when the cached shape changes, so a deploy never
+    reads data written by old code.
+    The list has many keys (one per page/limit). Instead of finding and deleting them all (SCAN:
+    slow, racy), every write INCRs seatline:v1:events:list:version. New reads use the new
+    version, old keys become unreachable and expire by TTL.
+
+21. TTL with jitter: EVENT_CACHE_TTL_SECONDS (60) + random 0..CACHE_JITTER_SECONDS (15).
+    Keys written at the same moment would otherwise expire at the same moment, and every request
+    would hit the database together.
+
+22. On writes, DELETE the key, never UPDATE it.
+    Two concurrent writers that SET the cache can finish in the wrong order and leave the OLDER
+    value cached until the TTL ends. A delete is always safe: the next read loads fresh data
+    from the database.
+
+23. Write order: database FIRST, then delete the cache.
+    Deleting first lets a read in between reload the OLD row into the cache.
+    Even "DB first, then delete" has a tiny window (a slow read that loaded the old row stores it
+    right after our delete); the short TTL bounds how long that can last.
+
+24. Fail open. Any Redis error = cache miss: log (throttled) and serve from Postgres.
+    The client fails FAST (enableOfflineQueue: false, commandTimeout 500 ms, maxRetriesPerRequest 1)
+    so a dead Redis never makes the API slow. Invalidation errors never fail a write; the TTL
+    repairs the cache. "Not found" is never cached (a new event would stay invisible).
+    Tested: with Redis pointing at a dead port, list/detail/edit all still work in < 3 s.
+
+25. Stampede protection (only one request rebuilds a cold key).
+    a) In-process: a Map<key, Promise>; concurrent requests in one Node process share one load.
+    b) Across instances: SET <key>:lock <random token> NX PX 3000. The winner loads + stores, then
+       releases with a Lua compare-and-delete (delete only if the value is still OUR token: the
+       lock may have expired and belong to someone else now). Losers poll the cache 10 x 50 ms,
+       then load from the DB themselves; the lock never fails a request.
+    Why this lock is fine here but NEVER for seats: Redis locks have no fencing token; a GC pause
+    or a clock jump can make two processes both think they hold it (Kleppmann). For a cache the
+    worst case is one extra DB query. For seats it would be a double sale, so seats are guarded by
+    Postgres (atomic conditional UPDATE + UNIQUE(event_id, seat_id)).
+    Tested: 50 parallel loads (one process) and 20 parallel loads (lock only) -> loader runs once.

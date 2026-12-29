@@ -19,7 +19,11 @@ const createPaymentIntent = () => {
 // The signature format, in ONE place: used by buildWebhook, by the
 // verifyWebhookSignature middleware and by the tests.
 // HMAC-SHA256 over `${timestamp}.${rawBody}` with the shared secret.
-export const signPayload = (timestamp, rawBody, secret = config.webhookSecret) =>
+export const signPayload = (
+  timestamp,
+  rawBody,
+  secret = config.webhookSecret,
+) =>
   crypto
     .createHmac("sha256", secret)
     .update(`${timestamp}.${rawBody}`)
@@ -53,7 +57,12 @@ const buildWebhook = ({
 // Dev only: POST the signed webhook to ourselves after a short delay, like a
 // real provider would. Tests never use this: they send webhooks themselves.
 // Errors are only logged: an unhandled rejection would shut the server down.
-const deliverWebhook = ({ providerPaymentId, orderId, outcome, delayMs = 2000 }) => {
+const deliverWebhook = ({
+  providerPaymentId,
+  orderId,
+  outcome,
+  delayMs = 2000,
+}) => {
   if (config.nodeEnv !== "development") return;
   setTimeout(() => {
     const { rawBody, headers } = buildWebhook({

@@ -62,7 +62,11 @@ const processWebhookEvent = ({
         order.status === "failed" &&
         payment.status !== "refunded"
       ) {
-        await webhookRepository.markPaymentStatus(client, payment.id, "refunded");
+        await webhookRepository.markPaymentStatus(
+          client,
+          payment.id,
+          "refunded",
+        );
         refunded = true;
       }
       await webhookRepository.markWebhookEventProcessed(client, hookEvent.id);
