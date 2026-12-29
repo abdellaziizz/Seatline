@@ -1,4 +1,4 @@
-import { memo, useId, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import Icon from "../../components/Icon.jsx";
 import { formatMoney } from "../../lib/money.js";
 import { SECTION_TABS_THRESHOLD, seatLongLabel } from "../../lib/seats.js";
@@ -18,7 +18,18 @@ const SEAT_BASE =
 // One seat. memo + primitive props: polling every 5 s or a click re-renders
 // only the seats whose state changed (TanStack keeps unchanged seat objects
 // by reference), which keeps 5,000-seat maps fast.
-const Seat = memo(function Seat({ seat, state, currency, onToggle }) {
+// Keyboard: roving tabindex. Only one seat per section is in the Tab order;
+// the arrow keys move between seats (see SectionBlock). Sold and held seats
+// stay focusable (aria-disabled, not disabled), so a screen reader can
+// still find them and hear why they can't be chosen.
+const Seat = memo(function Seat({
+  seat,
+  state,
+  currency,
+  onToggle,
+  tabbable,
+  hintId,
+}) {
   const selectable = state === "available" || state === "selected";
   return (
     <button
@@ -26,8 +37,10 @@ const Seat = memo(function Seat({ seat, state, currency, onToggle }) {
       data-seat-id={seat.seat_id}
       aria-label={`${seatLongLabel(seat)}, ${formatMoney(seat.price_minor, currency)}, ${STATE_TEXT[state]}`}
       aria-pressed={selectable ? state === "selected" : undefined}
-      disabled={!selectable}
-      onClick={() => onToggle(seat.seat_id)}
+      aria-disabled={selectable ? undefined : true}
+      tabIndex={tabbable ? 0 : -1}
+      aria-describedby={tabbable ? hintId : undefined}
+      onClick={() => selectable && onToggle(seat.seat_id)}
       className={`${SEAT_BASE} ${SEAT_SWATCH[state].box} ${
         selectable ? "cursor-pointer" : "cursor-not-allowed"
       } ${state === "available" ? "hover:bg-primary-container" : ""}`}
@@ -40,6 +53,39 @@ const Seat = memo(function Seat({ seat, state, currency, onToggle }) {
     </button>
   );
 });
+
+const SEAT_SELECTOR = "button[data-seat-id]";
+const seatsOf = (row) => (row ? [...row.querySelectorAll(SEAT_SELECTOR)] : []);
+
+// Arrow keys inside one section: left/right along the row, up/down to the
+// same position in the next row (or its last seat), Home/End for the row.
+const targetSeat = (key, button, grid) => {
+  const row = button.closest("[role=group]");
+  const rows = [...grid.querySelectorAll("[role=group]")];
+  const seats = seatsOf(row);
+  const index = seats.indexOf(button);
+  const nearIn = (otherRow) => {
+    const other = seatsOf(otherRow);
+    return other[Math.min(index, other.length - 1)];
+  };
+  const rowIndex = rows.indexOf(row);
+  switch (key) {
+    case "ArrowRight":
+      return seats[index + 1];
+    case "ArrowLeft":
+      return seats[index - 1];
+    case "ArrowDown":
+      return nearIn(rows[rowIndex + 1]);
+    case "ArrowUp":
+      return nearIn(rows[rowIndex - 1]);
+    case "Home":
+      return seats[0];
+    case "End":
+      return seats.at(-1);
+    default:
+      return undefined;
+  }
+};
 
 const seatState = (seat, selectedIds, mineIds) => {
   if (selectedIds.has(seat.seat_id)) return "selected";
@@ -61,6 +107,32 @@ function SectionBlock({
   onToggle,
   headingId,
 }) {
+  const gridRef = useRef(null);
+  const [focusedId, setFocusedId] = useState(null);
+  const seatIds = section.rows.flatMap((row) =>
+    row.seats.map((seat) => seat.seat_id),
+  );
+  // The seat in the Tab order: the last one focused, else the first free one.
+  const firstFree = section.rows
+    .flatMap((row) => row.seats)
+    .find((seat) => seatState(seat, selectedIds, mineIds) === "available");
+  const tabbableId = seatIds.includes(focusedId)
+    ? focusedId
+    : (firstFree?.seat_id ?? seatIds[0]);
+
+  const onKeyDown = (event) => {
+    const button = event.target.closest?.(SEAT_SELECTOR);
+    if (!button) return;
+    const next = targetSeat(event.key, button, gridRef.current);
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+  };
+  const onFocus = (event) => {
+    const id = Number(event.target.dataset?.seatId);
+    if (Number.isInteger(id)) setFocusedId(id);
+  };
+
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-outline-variant pb-2">
@@ -75,8 +147,17 @@ function SectionBlock({
           available
         </span>
       </header>
+      <p id={`${headingId}-keys`} className="sr-only">
+        Use the arrow keys to move between seats, and Enter or Space to choose
+        one.
+      </p>
       <div className="overflow-x-auto pb-2">
-        <div className="mx-auto flex w-max flex-col gap-1.5">
+        <div
+          ref={gridRef}
+          onKeyDown={onKeyDown}
+          onFocus={onFocus}
+          className="mx-auto flex w-max flex-col gap-1.5"
+        >
           {section.rows.map((row) => (
             <div
               key={row.name}
@@ -97,6 +178,8 @@ function SectionBlock({
                   state={seatState(seat, selectedIds, mineIds)}
                   currency={currency}
                   onToggle={onToggle}
+                  tabbable={seat.seat_id === tabbableId}
+                  hintId={`${headingId}-keys`}
                 />
               ))}
               <span

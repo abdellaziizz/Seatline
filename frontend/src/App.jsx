@@ -1,24 +1,49 @@
+import { lazy } from "react";
 import { Route, Routes } from "react-router";
 import AppShell from "./components/AppShell.jsx";
 import RequireAuth from "./auth/RequireAuth.jsx";
 import RequireOrganiser from "./auth/RequireOrganiser.jsx";
-import SignInPage from "./features/auth/SignInPage.jsx";
-import RegisterPage from "./features/auth/RegisterPage.jsx";
 import EventsPage from "./features/events/EventsPage.jsx";
-import EventDetailsPage from "./features/events/EventDetailsPage.jsx";
-import SeatSelectionPage from "./features/seats/SeatSelectionPage.jsx";
-import CheckoutPage from "./features/checkout/CheckoutPage.jsx";
-import ProcessingPage from "./features/orders/ProcessingPage.jsx";
-import OrderPage from "./features/orders/OrderPage.jsx";
-import MyOrdersPage from "./features/orders/MyOrdersPage.jsx";
-import OrganiserDashboardPage from "./features/organiser/OrganiserDashboardPage.jsx";
-import {
-  CreateEventPage,
-  EditEventPage,
-} from "./features/organiser/EventFormPage.jsx";
-import SystemDashboardPage from "./features/system/SystemDashboardPage.jsx";
-import ConcurrencyDemoPage from "./features/system/ConcurrencyDemoPage.jsx";
-import HowItWorksPage from "./features/system/HowItWorksPage.jsx";
+
+// Route-level code splitting: the landing page (event list) and the shell
+// load at once; every other page is its own chunk, fetched on first visit.
+const page = (load, name = "default") =>
+  lazy(() => load().then((module) => ({ default: module[name] })));
+
+const SignInPage = page(() => import("./features/auth/SignInPage.jsx"));
+const RegisterPage = page(() => import("./features/auth/RegisterPage.jsx"));
+const EventDetailsPage = page(
+  () => import("./features/events/EventDetailsPage.jsx"),
+);
+const SeatSelectionPage = page(
+  () => import("./features/seats/SeatSelectionPage.jsx"),
+);
+const CheckoutPage = page(() => import("./features/checkout/CheckoutPage.jsx"));
+const ProcessingPage = page(
+  () => import("./features/orders/ProcessingPage.jsx"),
+);
+const OrderPage = page(() => import("./features/orders/OrderPage.jsx"));
+const MyOrdersPage = page(() => import("./features/orders/MyOrdersPage.jsx"));
+const OrganiserDashboardPage = page(
+  () => import("./features/organiser/OrganiserDashboardPage.jsx"),
+);
+const CreateEventPage = page(
+  () => import("./features/organiser/EventFormPage.jsx"),
+  "CreateEventPage",
+);
+const EditEventPage = page(
+  () => import("./features/organiser/EventFormPage.jsx"),
+  "EditEventPage",
+);
+const SystemDashboardPage = page(
+  () => import("./features/system/SystemDashboardPage.jsx"),
+);
+const ConcurrencyDemoPage = page(
+  () => import("./features/system/ConcurrencyDemoPage.jsx"),
+);
+const HowItWorksPage = page(
+  () => import("./features/system/HowItWorksPage.jsx"),
+);
 import NotFoundPage from "./features/placeholder/NotFoundPage.jsx";
 
 export default function App() {

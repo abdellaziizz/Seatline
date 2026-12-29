@@ -38,7 +38,10 @@ describe("seat map", () => {
     expect(await seatButton("VIP, row A, seat 1")).toHaveAccessibleName(
       /VIP, row A, seat 1, EGP\s500\.00, available/,
     );
-    expect(await seatButton("VIP, row A, seat 2")).toBeDisabled();
+    expect(await seatButton("VIP, row A, seat 2")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(await seatButton("VIP, row A, seat 2")).toHaveAccessibleName(
       /sold$/,
     );
@@ -55,6 +58,38 @@ describe("seat map", () => {
       "Regular, row B",
       "Regular, row AA",
     ]);
+  });
+
+  it("keyboard: one Tab stop per section, arrow keys move, Enter chooses; sold seats are reachable but can't be chosen", async () => {
+    mockEvent();
+    mockSeats(makeSeats({ 1: "sold" }));
+    renderApp(PATH);
+    const a2 = await seatButton("VIP, row A, seat 2");
+
+    // the first FREE seat is the Tab stop; every other seat is -1
+    const vipSeats = [1, 2, 3, 4, 5, 6].map((id) =>
+      document.querySelector(`[data-seat-id="${id}"]`),
+    );
+    expect(vipSeats.map((b) => b.tabIndex)).toEqual([-1, 0, -1, -1, -1, -1]);
+    expect(a2).toHaveAccessibleDescription(/arrow keys/);
+
+    a2.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(vipSeats[2]); // A3
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(vipSeats[5]); // B3
+    await userEvent.keyboard("{Home}");
+    expect(document.activeElement).toBe(vipSeats[3]); // B1
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(vipSeats[0]); // A1, sold
+    await userEvent.keyboard("{Enter}");
+    expect(vipSeats[0]).toHaveAccessibleName(/sold$/); // not chosen
+    // the Tab stop follows focus
+    expect(vipSeats[0].tabIndex).toBe(0);
+    expect(a2.tabIndex).toBe(-1);
+
+    await userEvent.keyboard("{ArrowRight}{Enter}");
+    expect(a2).toHaveAttribute("aria-pressed", "true");
   });
 
   it("409 SEATS_UNAVAILABLE: deselects only the taken seat, says which, keeps the others, refetches", async () => {

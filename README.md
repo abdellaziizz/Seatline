@@ -1,6 +1,6 @@
 # SeatLine
 
-Concurrency-safe ticketing API: browse events, hold seats for five minutes, pay, receive tickets.
+Concurrency-safe ticketing API and web app: browse events, hold seats for five minutes, pay, receive tickets.
 Express 5 · PostgreSQL 18 · Redis 8 · Zod · Vitest + Testcontainers · k6.
 
 > **1,200 buyers hit "hold" in the same instant for 100 seats → exactly 100 sold, 0 duplicate
@@ -20,6 +20,45 @@ npm run load:test             # k6 flash sale vs the real API (needs Docker + k6
 ```
 
 Manual API testing: import the Postman collection, see [docs/postman/README.md](docs/postman/README.md).
+
+## Web app
+
+React 19 + Vite, plain JavaScript, in [`frontend/`](frontend/) with its own `package.json`.
+TanStack Query, React Router, Tailwind 3 with light and dark theme tokens. Tests use Vitest, React
+Testing Library and MSW.
+
+```bash
+# the API must be running on 127.0.0.1:3000 (npm run dev, above)
+cd frontend
+npm install
+npm run dev                   # http://localhost:5173
+npm test                      # unit + component tests (no backend needed)
+npm run lint
+npm run build                 # static files in frontend/dist
+```
+
+- **One origin, no CORS.** The browser only calls relative URLs (`/api/...`, `/health`). In
+  development Vite forwards them to the API. Set `SEATLINE_API_URL` to use another API address.
+  In production a reverse proxy serves `frontend/dist` and forwards the same two paths.
+- **Organizer pages.** A new account is always a customer. To make one an organiser, run:
+  `docker exec -it seatline_postgres psql -U <DB_USER> -d <DB_NAME> -c "UPDATE users SET role='organiser' WHERE email='you@example.com';"`.
+  Then refresh the page.
+- **What to try:**
+  - Buy seats with "Test payment: succeeds" and get one QR ticket per seat. With "declined" the
+    seats are freed.
+  - Open the same seat map in two browsers: one buyer wins, and the other is told which seat was
+    taken.
+  - `/system` shows live numbers from this API process; `/system/demo` replays the recorded load
+    test.
+- The theme follows your OS until you click the toggle. The choice is then saved in
+  `localStorage`.
+
+| | Light | Dark |
+|---|---|---|
+| Events | ![Events, light](docs/screenshots/events-light.webp) | ![Events, dark](docs/screenshots/events-dark.webp) |
+| Seat map | ![Seat map, light](docs/screenshots/seats-light.webp) | ![Seat map, dark](docs/screenshots/seats-dark.webp) |
+| Ticket | ![QR tickets, light](docs/screenshots/ticket-light.webp) | ![QR tickets, dark](docs/screenshots/ticket-dark.webp) |
+| System | ![System dashboard, light](docs/screenshots/system-light.webp) | ![System dashboard, dark](docs/screenshots/system-dark.webp) |
 
 ## What Redis does and does not do
 

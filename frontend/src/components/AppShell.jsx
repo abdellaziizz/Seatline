@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import Logo from "./Logo.jsx";
 import Icon from "./Icon.jsx";
 import { ButtonLink } from "./Button.jsx";
 import ThemeToggle from "../theme/ThemeToggle.jsx";
+import { PageSkeleton } from "./Skeleton.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 
 const NAV_LINK =
@@ -205,10 +206,31 @@ function MobileMenu({ items }) {
   );
 }
 
+// A new page (not a new ?page=2 of the same one): start at the top, and move
+// keyboard / screen-reader focus to the page content, unless the page itself
+// already focused something inside it (e.g. a form error).
+function useRouteFocus(mainRef) {
+  const { pathname } = useLocation();
+  // The previous path, not a "first render" flag: StrictMode runs effects
+  // twice on mount, and that must not count as a navigation.
+  const previous = useRef(pathname);
+  useEffect(() => {
+    if (previous.current === pathname) return;
+    previous.current = pathname;
+    window.scrollTo?.(0, 0);
+    const main = mainRef.current;
+    const active = document.activeElement;
+    if (main && (!active || active === document.body || !main.contains(active)))
+      main.focus({ preventScroll: true });
+  }, [pathname, mainRef]);
+}
+
 export default function AppShell() {
   const { status } = useAuth();
   const location = useLocation();
   const items = useNavItems();
+  const mainRef = useRef(null);
+  useRouteFocus(mainRef);
   const onAuthPage = ["/login", "/register"].includes(location.pathname);
 
   return (
@@ -252,10 +274,14 @@ export default function AppShell() {
       </header>
       <main
         id="main"
+        ref={mainRef}
         tabIndex={-1}
         className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 focus:outline-none md:px-page-margin md:py-10"
       >
-        <Outlet />
+        {/* Each page is a lazy chunk: the header stays while it loads. */}
+        <Suspense fallback={<PageSkeleton label="Loading page" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

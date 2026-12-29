@@ -118,6 +118,8 @@ describe("concurrency demo", () => {
 
     renderApp("/system/demo");
 
+    await screen.findByText("100 of 100"); // lazy chunk
+
     expect(
       screen.getByRole("heading", {
         level: 1,
@@ -144,8 +146,9 @@ describe("concurrency demo", () => {
 });
 
 describe("how it works", () => {
-  it("states the three corrected facts and none of the wrong ones", () => {
+  it("states the three corrected facts and none of the wrong ones", async () => {
     renderApp("/system/how-it-works");
+    await screen.findByText("Lazy hold expiry"); // lazy chunk
 
     expect(screen.getByText(/one atomic conditional/)).toBeInTheDocument();
     expect(screen.getByText(/Expiry is/)).toHaveTextContent(
@@ -158,8 +161,9 @@ describe("how it works", () => {
     expect(screen.queryByText(/swept automatically/)).not.toBeInTheDocument();
   });
 
-  it("the system tabs mark the current view", () => {
+  it("the system tabs mark the current view", async () => {
     renderApp("/system/how-it-works");
+    await screen.findByText("Lazy hold expiry"); // lazy chunk
     const nav = screen.getByRole("navigation", { name: "System views" });
     expect(
       within(nav).getByRole("link", { name: "How it works" }),

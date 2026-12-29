@@ -24,6 +24,7 @@ describe("sign in", () => {
       http.post("*/api/auth/login", () => (calls++, HttpResponse.json({}))),
     );
     renderApp("/login");
+    await screen.findByLabelText("Email"); // the page is a lazy chunk
 
     await userEvent.type(
       screen.getByLabelText("Email"),
@@ -54,6 +55,7 @@ describe("sign in", () => {
       ),
     );
     renderApp("/login");
+    await screen.findByLabelText("Email"); // the page is a lazy chunk
 
     await userEvent.type(screen.getByLabelText("Email"), "mona@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "wrong-password");
@@ -74,6 +76,7 @@ describe("sign in", () => {
       ),
     );
     renderApp("/login", { state: { from: "/orders" } });
+    await screen.findByLabelText("Email"); // the page is a lazy chunk
 
     await userEvent.type(screen.getByLabelText("Email"), "mona@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Passw0rd!");
@@ -92,6 +95,7 @@ describe("sign in", () => {
 describe("register", () => {
   it("needs name and matching passwords before sending", async () => {
     renderApp("/register");
+    await screen.findByLabelText("Email"); // the page is a lazy chunk
     await userEvent.type(screen.getByLabelText("Email"), "mona@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Passw0rd!");
     await userEvent.type(
@@ -120,6 +124,7 @@ describe("register", () => {
       ),
     );
     renderApp("/register");
+    await screen.findByLabelText("Email"); // the page is a lazy chunk
     await userEvent.type(screen.getByLabelText("Name"), "Mona");
     await userEvent.type(screen.getByLabelText("Email"), "mona@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Passw0rd!");
@@ -152,6 +157,7 @@ describe("register", () => {
       }),
     );
     renderApp("/register");
+    await screen.findByLabelText("Email"); // the page is a lazy chunk
     await userEvent.type(screen.getByLabelText("Name"), "  Mona Hassan ");
     await userEvent.type(screen.getByLabelText("Email"), "mona@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Passw0rd!");
